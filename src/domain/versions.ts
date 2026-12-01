@@ -59,7 +59,13 @@ export function restoreAsNewVersion(formula: Formula, versionId: string, changeN
 export function cloneFormula(formula: Formula, versionId: string, newId: string, now = stamp()): Formula {
   const source = findVersion(formula, versionId) ?? latestVersion(formula);
   if (!source) {
-    return { id: newId, createdAt: now, versions: [], draft: startDraft({ ...sourceFallback(formula.id), name: `${formula.id} copy` }) };
+    return {
+      id: newId,
+      createdAt: now,
+      versions: [],
+      draft: startDraft({ ...sourceFallback(formula.id), name: `${formula.id} copy` }),
+      preferredBatch: formula.preferredBatch,
+    };
   }
   const snapshot = cloneVersion(source, {
     id: "v1.0",
@@ -68,7 +74,7 @@ export function cloneFormula(formula: Formula, versionId: string, newId: string,
     changeNote: `Cloned from ${formula.id} ${source.versionLabel}.`,
     name: `${source.name} copy`,
   });
-  return { id: newId, createdAt: now, versions: [snapshot], draft: null };
+  return { id: newId, createdAt: now, versions: [snapshot], draft: null, preferredBatch: { ...formula.preferredBatch } };
 }
 
 function sourceFallback(name: string): FormulaVersion {

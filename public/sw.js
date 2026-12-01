@@ -1,10 +1,10 @@
-const CACHE = "balmbench-shell-v1";
+const CACHE = "balmbench-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       await Promise.all(
-        ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon.svg"].map(async (url) => {
+        ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon.svg", "./brand/hnf-emblem.svg", "./brand/hnf-badge.svg", "./brand/hnf-lockup.svg"].map(async (url) => {
           try {
             await cache.add(url);
           } catch {

@@ -6,6 +6,8 @@ Live app: [https://bcariveau.github.io/BalmBench/](https://bcariveau.github.io/B
 
 It is a static Vite + React + TypeScript app. Data stays in this browser until you connect a private GitHub Gist. You can install it on Android Chrome and keep working offline.
 
+Recipes scale by container count (using that container's fill weight) or by total batch weight. The bench stores every weight in grams. Settings → Units switches the whole app between metric (g, kg, mL) and imperial (oz, lb, fl oz). Each ingredient and container keeps one current bulk pack price, and each received lot records what was actually paid. Costing prices a few batch sizes side by side from the lots that would be used first. Print labels builds lip-tube, tin, and jar labels on common Avery sheets. A v1 backup or private Gist still loads; it is migrated to this schema on the way in.
+
 ## Local development
 
 ```bash

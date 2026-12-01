@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="BalmBench">
-  <rect width="64" height="64" rx="16" fill="#f4efe6"/>
-  <circle cx="32" cy="32" r="26" fill="#3f6b4e"/>
-  <rect x="18" y="28" width="28" height="18" rx="4" fill="#f7f1e4"/>
-  <rect x="16" y="24" width="32" height="7" rx="3" fill="#c46b4a"/>
-  <ellipse cx="42" cy="18" rx="7" ry="5" fill="#e7efdf"/>
+  <rect width="64" height="64" rx="14" fill="#D4BC96"/>
+  <circle cx="32" cy="33" r="24" fill="none" stroke="#3E5646" stroke-width="1.6"/>
+  <path d="M12 40 L22 24 L26 29 L32 16 L37 27 L42 22 L52 40 Z" fill="#F4EAD8" stroke="#3E5646" stroke-width="0.8" stroke-linejoin="round"/>
+  <path d="M16 26 L13 33 H15 L12 40 H22 L19 33 H21 L16 26 Z" fill="#3E5646"/>
+  <path d="M48 27 L45 34 H47 L44 40 H54 L51 34 H53 L48 27 Z" fill="#3E5646"/>
+  <path d="M22 40 C 26 44, 20 47, 28 51 C 33 54, 30 56, 34 58" fill="none" stroke="#3E5646" stroke-width="0.9" stroke-linecap="round"/>
 </svg>

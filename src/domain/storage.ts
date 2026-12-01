@@ -1,15 +1,12 @@
 import type { AppState } from "../types";
-import { createSeedState, SCHEMA_VERSION, STORAGE_KEY } from "./seed";
+import { migrateState } from "./migrate";
+import { createSeedState, STORAGE_KEY } from "./seed";
 
 export function loadState(storage: Pick<Storage, "getItem"> = localStorage): AppState {
   try {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return createSeedState();
-    const parsed = JSON.parse(raw) as AppState;
-    if (!parsed || parsed.schemaVersion !== SCHEMA_VERSION || !Array.isArray(parsed.ingredients) || !parsed.settings) {
-      return createSeedState();
-    }
-    return parsed;
+    return migrateState(JSON.parse(raw));
   } catch {
     return createSeedState();
   }

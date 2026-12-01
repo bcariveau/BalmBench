@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 200" role="img" aria-label="Holly North Fork Balm and Body, Deming, Washington">
+  <rect width="920" height="200" fill="#D4BC96"/>
+  <g transform="translate(8 8) scale(0.92)">
+    <circle cx="100" cy="100" r="99" fill="#D4BC96"/>
+    <circle cx="100" cy="100" r="93" fill="none" stroke="#3E5646" stroke-width="3.2"/>
+    <circle cx="100" cy="100" r="84" fill="none" stroke="#3E5646" stroke-width="1.3"/>
+    <path d="M34 124 L72 68 L88 88 L100 48 L118 78 L136 64 L168 124 Z" fill="#F4EAD8" stroke="#3E5646" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M100 48 L108 66 L100 62 L93 68 Z" fill="#F4EAD8" stroke="#3E5646" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M72 68 L86 96 M118 78 L108 100 M136 64 L128 92" fill="none" stroke="#3E5646" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M46 72 L34 98 H41 L30 124 H62 L51 98 H58 L46 72 Z" fill="#3E5646"/>
+    <path d="M156 74 L144 100 H151 L140 124 H172 L161 100 H168 L156 74 Z" fill="#3E5646"/>
+    <path d="M62 124 L58 100 L66 112 L62 92 L70 114 L66 124 Z" fill="#5C7364"/>
+    <path d="M140 124 L136 102 L144 114 L140 94 L148 116 L144 124 Z" fill="#5C7364"/>
+    <path d="M30 124 H172" fill="none" stroke="#3E5646" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M78 124 C 86 136, 70 146, 88 156 C 104 166, 96 174, 108 184" fill="none" stroke="#3E5646" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M74 132 C 82 138, 70 144, 80 150 M96 160 C 104 166, 96 172, 106 176" fill="none" stroke="#3E5646" stroke-width="1" stroke-linecap="round"/>
+  </g>
+  <text x="214" y="98" fill="#3E5646" font-family="Liberation Serif, Georgia, Palatino, 'Palatino Linotype', serif" font-size="58" letter-spacing="1.5">HOLLY NORTH FORK</text>
+  <text x="216" y="146" fill="#3E5646" font-family="Liberation Serif, Georgia, Palatino, 'Palatino Linotype', serif" font-size="26" letter-spacing="3.2">BALM &amp; BODY  ·  DEMING, WA</text>
+</svg>

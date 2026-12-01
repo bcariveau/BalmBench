@@ -1,19 +1,21 @@
 import rawSeed from "../data/starter-sourcing.json";
 import type {
   AppState,
+  BulkPrice,
   Container,
-  ContainerQuote,
   Formula,
   FormulaVersion,
   Ingredient,
-  IngredientQuote,
+  MeasureUnit,
   Phase,
   PhWindow,
+  PreferredBatch,
   ProductType,
 } from "../types";
 import { stamp } from "./format";
+import { inferEntry } from "./units";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const STORAGE_KEY = "balmbench.v1";
 
 interface RawQuote {
@@ -90,32 +92,50 @@ export function guardrailRuleIds(): string[] {
   return seed.guardrailRules.map((rule) => rule.id);
 }
 
-function mapIngredientQuotes(ownerId: string, quotes: RawQuote[] | undefined): IngredientQuote[] {
-  return (quotes ?? []).map((quote, index) => ({
-    id: `${ownerId}-q${index + 1}`,
-    supplier: quote.supplier,
-    packSizeG: quote.packSizeG ?? 0,
-    packLabel: quote.packLabel ?? "",
-    priceUsd: quote.priceUsd,
-    costPerG: quote.costPerG ?? (quote.packSizeG ? quote.priceUsd / quote.packSizeG : 0),
-    url: quote.url,
-    checkedDate: quote.checkedDate,
-    unitBasis: quote.unitBasis,
-    notes: quote.notes,
-  }));
+function cheapestQuote(quotes: RawQuote[] | undefined, cost: (quote: RawQuote) => number): RawQuote | null {
+  let best: { quote: RawQuote; cost: number } | null = null;
+  for (const quote of quotes ?? []) {
+    const value = cost(quote);
+    if (!Number.isFinite(value)) continue;
+    if (!best || value < best.cost) best = { quote, cost: value };
+  }
+  return best?.quote ?? quotes?.[0] ?? null;
 }
 
-function cheapestId(quotes: { id: string; cost: number }[]): string | null {
-  let best: { id: string; cost: number } | null = null;
-  for (const quote of quotes) {
-    if (!Number.isFinite(quote.cost)) continue;
-    if (!best || quote.cost < best.cost) best = quote;
-  }
-  return best?.id ?? null;
+function ingredientBulk(raw: RawIngredient): BulkPrice {
+  const quote = cheapestQuote(raw.quotes, (item) => item.costPerG ?? (item.packSizeG ? item.priceUsd / item.packSizeG : Number.POSITIVE_INFINITY));
+  const packSizeG = quote?.packSizeG ?? 0;
+  const entry = inferEntry(quote?.packLabel ?? "", packSizeG);
+  return {
+    supplier: quote?.supplier ?? "",
+    packLabel: quote?.packLabel ?? "",
+    packSizeG,
+    packQty: 0,
+    priceUsd: quote?.priceUsd ?? 0,
+    url: quote?.url ?? "",
+    checkedDate: quote?.checkedDate ?? "",
+    entryAmount: entry.amount,
+    entryUnit: entry.unit,
+  };
+}
+
+function containerBulk(raw: RawContainer): BulkPrice {
+  const quote = cheapestQuote(raw.quotes, (item) => item.unitCostUsd ?? (item.packQty ? item.priceUsd / item.packQty : Number.POSITIVE_INFINITY));
+  const packQty = quote?.packQty ?? 0;
+  return {
+    supplier: quote?.supplier ?? "",
+    packLabel: quote?.packLabel ?? (packQty ? `Pack of ${packQty}` : ""),
+    packSizeG: 0,
+    packQty,
+    priceUsd: quote?.priceUsd ?? 0,
+    url: quote?.url ?? "",
+    checkedDate: quote?.checkedDate ?? "",
+    entryAmount: packQty,
+    entryUnit: "g" satisfies MeasureUnit,
+  };
 }
 
 export function mapIngredient(raw: RawIngredient): Ingredient {
-  const quotes = mapIngredientQuotes(raw.id, raw.quotes);
   return {
     id: raw.id,
     name: raw.name,
@@ -134,28 +154,12 @@ export function mapIngredient(raw: RawIngredient): Ingredient {
     phototoxic: raw.phototoxic ?? null,
     notes: raw.notes ?? "",
     pricingStatus: raw.pricingStatus,
-    quotes,
-    activeQuoteId: cheapestId(quotes.map((quote) => ({ id: quote.id, cost: quote.costPerG }))),
-    costOverridePerG: null,
+    bulk: ingredientBulk(raw),
     reorderThresholdG: 0,
   };
 }
 
-function mapContainerQuotes(ownerId: string, quotes: RawQuote[] | undefined): ContainerQuote[] {
-  return (quotes ?? []).map((quote, index) => ({
-    id: `${ownerId}-q${index + 1}`,
-    supplier: quote.supplier,
-    packQty: quote.packQty ?? 0,
-    priceUsd: quote.priceUsd,
-    unitCostUsd: quote.unitCostUsd ?? (quote.packQty ? quote.priceUsd / quote.packQty : 0),
-    url: quote.url,
-    checkedDate: quote.checkedDate,
-    notes: quote.notes,
-  }));
-}
-
 export function mapContainer(raw: RawContainer): Container {
-  const quotes = mapContainerQuotes(raw.id, raw.quotes);
   return {
     id: raw.id,
     name: raw.name,
@@ -163,9 +167,7 @@ export function mapContainer(raw: RawContainer): Container {
     sizeLabel: raw.sizeLabel,
     approxFillG: raw.approxFillG,
     notes: raw.notes ?? "",
-    quotes,
-    activeQuoteId: cheapestId(quotes.map((quote) => ({ id: quote.id, cost: quote.unitCostUsd }))),
-    costOverrideUsd: null,
+    bulk: containerBulk(raw),
     reorderThresholdUnits: 0,
   };
 }
@@ -175,6 +177,16 @@ export function inferProductType(formula: { id: string; name: string; isAnhydrou
   if (blob.includes("lip")) return "lip";
   if (blob.includes("lotion") || blob.includes("body") || blob.includes("cream")) return "bodyLotion";
   return formula.isAnhydrous ? "lip" : "bodyLotion";
+}
+
+export function preferredBatchFor(version: Pick<FormulaVersion, "batchSizeDefaultG" | "defaultContainerId">): PreferredBatch {
+  return {
+    mode: "weight",
+    containerId: version.defaultContainerId,
+    containerCount: 24,
+    weightG: version.batchSizeDefaultG,
+    overagePct: 0,
+  };
 }
 
 export function mapFormula(raw: RawFormula, createdAt: string): Formula {
@@ -203,13 +215,14 @@ export function mapFormula(raw: RawFormula, createdAt: string): Formula {
     createdAt,
     versions: [version],
     draft: null,
+    preferredBatch: preferredBatchFor(version),
   };
 }
 
 export function defaultSettings(now = stamp()): AppState["settings"] {
   return {
     theme: "light",
-    weightUnit: "g",
+    unitSystem: "metric",
     waterInciName: "Aqua",
     showCommonNames: false,
     githubToken: "",

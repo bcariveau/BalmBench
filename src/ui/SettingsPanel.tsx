@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { buildBundle, summarizeBundle, validateBundle } from "../domain/gist";
+import { applyBundle, buildBundle, summarizeBundle, validateBundle } from "../domain/gist";
 import { formatWhen, todayISO } from "../domain/format";
 import { bundledSeed, createSeedState } from "../domain/seed";
 import { useStore } from "../state/Store";
@@ -29,13 +29,13 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 <option value="dark">Dark</option>
               </select>
             </Field>
-            <Field label="Default weight unit">
+            <Field label="Units" hint="Metric is the default. Weights stay in grams either way.">
               <select
-                value={state.settings.weightUnit}
-                onChange={(event) => patchSettings({ weightUnit: event.target.value as "g" | "oz" }, true)}
+                value={state.settings.unitSystem}
+                onChange={(event) => patchSettings({ unitSystem: event.target.value === "imperial" ? "imperial" : "metric" }, true)}
               >
-                <option value="g">Grams</option>
-                <option value="oz">Ounces</option>
+                <option value="metric">Metric (g, kg, mL)</option>
+                <option value="imperial">Imperial (oz, lb, fl oz)</option>
               </select>
             </Field>
             <Field label="Water on labels">
@@ -165,6 +165,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                       settings: {
                         ...seed.settings,
                         theme: state.settings.theme,
+                        unitSystem: state.settings.unitSystem,
                         githubToken: state.settings.githubToken,
                         gistId: state.settings.gistId,
                         lastSyncedAt: state.settings.lastSyncedAt,
@@ -197,26 +198,10 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 type="button"
                 onClick={() => {
                   if (!pendingImport.ok) return;
-                  const next = {
-                    ...state,
-                    ingredients: pendingImport.bundle.ingredients,
-                    containers: pendingImport.bundle.containers,
-                    formulas: pendingImport.bundle.formulas,
-                    ingredientLots: pendingImport.bundle.ingredientLots,
-                    containerLots: pendingImport.bundle.containerLots,
-                    batches: pendingImport.bundle.batches,
-                    caveats: pendingImport.bundle.caveats,
-                    settings: {
-                      ...state.settings,
-                      theme: pendingImport.bundle.preferences.theme,
-                      weightUnit: pendingImport.bundle.preferences.weightUnit,
-                      waterInciName: pendingImport.bundle.preferences.waterInciName,
-                      showCommonNames: pendingImport.bundle.preferences.showCommonNames,
-                      localRevision: state.settings.localRevision + 1,
-                      dataUpdatedAt: new Date().toISOString(),
-                    },
-                  };
-                  update({ type: "replace", state: next });
+                  const imported = applyBundle(state, pendingImport.bundle);
+                  imported.settings.localRevision = state.settings.localRevision + 1;
+                  imported.settings.dataUpdatedAt = new Date().toISOString();
+                  update({ type: "replace", state: imported });
                   setPendingImport(null);
                 }}
               >

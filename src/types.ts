@@ -2,7 +2,8 @@ export type ProductType = "lip" | "bodyLotion";
 export type Phase = "water" | "oil" | "cool_down";
 export type Severity = "error" | "warning" | "info";
 export type ThemeMode = "light" | "dark";
-export type WeightUnit = "g" | "oz";
+export type UnitSystem = "metric" | "imperial";
+export type MeasureUnit = "g" | "kg" | "oz" | "lb" | "mL" | "flOz";
 export type WaterInciName = "Aqua" | "Water (Aqua)";
 
 export interface UsageRange {
@@ -26,17 +27,20 @@ export interface MaxSafePct {
   notes?: string;
 }
 
-export interface IngredientQuote {
-  id: string;
+/** One current bulk purchase. Cost per gram or per container is price ÷ pack size. */
+export interface BulkPrice {
   supplier: string;
-  packSizeG: number;
   packLabel: string;
+  /** Ingredient pack weight in grams. Zero for containers. */
+  packSizeG: number;
+  /** Container pack count. Zero for ingredients. */
+  packQty: number;
   priceUsd: number;
-  costPerG: number;
   url: string;
   checkedDate: string;
-  unitBasis?: string;
-  notes?: string;
+  /** Amount the maker typed, so a 1 lb pack redisplays as 1 lb. */
+  entryAmount: number;
+  entryUnit: MeasureUnit;
 }
 
 export interface Ingredient {
@@ -53,21 +57,8 @@ export interface Ingredient {
   phototoxic: boolean | null;
   notes: string;
   pricingStatus?: string;
-  quotes: IngredientQuote[];
-  activeQuoteId: string | null;
-  costOverridePerG: number | null;
+  bulk: BulkPrice;
   reorderThresholdG: number;
-}
-
-export interface ContainerQuote {
-  id: string;
-  supplier: string;
-  packQty: number;
-  priceUsd: number;
-  unitCostUsd: number;
-  url: string;
-  checkedDate: string;
-  notes?: string;
 }
 
 export interface Container {
@@ -77,9 +68,7 @@ export interface Container {
   sizeLabel: string;
   approxFillG: number;
   notes: string;
-  quotes: ContainerQuote[];
-  activeQuoteId: string | null;
-  costOverrideUsd: number | null;
+  bulk: BulkPrice;
   reorderThresholdUnits: number;
 }
 
@@ -113,6 +102,17 @@ export interface FormulaVersion {
   steps: string[];
   notes: string;
   inciMinorOrder: string[];
+  directions?: string;
+  warnings?: string;
+}
+
+/** Making size for a formula. Amounts stay in grams; the container count uses that container's fill weight. */
+export interface PreferredBatch {
+  mode: "weight" | "count";
+  containerId: string | null;
+  containerCount: number;
+  weightG: number;
+  overagePct: number;
 }
 
 export interface Formula {
@@ -120,6 +120,7 @@ export interface Formula {
   createdAt: string;
   versions: FormulaVersion[];
   draft: FormulaVersion | null;
+  preferredBatch: PreferredBatch;
 }
 
 export interface IngredientLot {
@@ -129,6 +130,8 @@ export interface IngredientLot {
   supplier: string;
   qtyRemainingG: number;
   qtyOriginalG: number;
+  /** What was actually paid for this receipt. */
+  paidUsd: number;
   unitCostPerG: number;
   purchaseDate: string;
   expirationDate: string;
@@ -142,6 +145,8 @@ export interface ContainerLot {
   supplier: string;
   qtyRemaining: number;
   qtyOriginal: number;
+  /** What was actually paid for this receipt. */
+  paidUsd: number;
   unitCostUsd: number;
   purchaseDate: string;
   expirationDate: string;
@@ -235,7 +240,7 @@ export interface CompletedBatch {
 
 export interface AppSettings {
   theme: ThemeMode;
-  weightUnit: WeightUnit;
+  unitSystem: UnitSystem;
   waterInciName: WaterInciName;
   showCommonNames: boolean;
   githubToken: string;

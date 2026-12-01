@@ -63,6 +63,7 @@ describe("batch completion stock", () => {
       supplier: "Bramble Berry",
       qtyRemainingG: 5,
       qtyOriginalG: 5,
+      paidUsd: 0.132,
       unitCostPerG: 0.0264,
       purchaseDate: "2026-11-01",
       expirationDate: "2027-11-01",

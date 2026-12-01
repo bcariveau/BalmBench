@@ -46,6 +46,51 @@ export function cogsFromDeductions(input: {
   });
 }
 
+export interface FefoCost {
+  /** Oldest-first lot cost, plus the current bulk price for any grams or containers the bench is short. */
+  batch: number;
+  unit: number;
+  fromLots: number;
+  fromBulk: number;
+  short: boolean;
+}
+
+/**
+ * Cost a planned batch the same way completion deducts stock: oldest lots first.
+ * A shortage is priced at the current bulk pack so a larger batch is not shown as cheaper than it is.
+ */
+export function fefoBatchCost(input: {
+  lines: { deductions: { grams: number; unitCostPerG: number }[]; shortG: number; bulkPerG: number }[];
+  containerDeductions: { units: number; unitCostUsd: number }[];
+  containerShort: number;
+  containerBulk: number;
+  units: number;
+  labelMisc?: number;
+}): FefoCost {
+  const ingredientLots = input.lines.reduce(
+    (sum, line) => sum + line.deductions.reduce((inner, row) => inner + row.grams * (Number.isFinite(row.unitCostPerG) ? row.unitCostPerG : 0), 0),
+    0,
+  );
+  const ingredientBulk = input.lines.reduce((sum, line) => sum + Math.max(0, line.shortG) * (Number.isFinite(line.bulkPerG) ? line.bulkPerG : 0), 0);
+  const containerLots = input.containerDeductions.reduce(
+    (sum, row) => sum + row.units * (Number.isFinite(row.unitCostUsd) ? row.unitCostUsd : 0),
+    0,
+  );
+  const containerBulk = Math.max(0, input.containerShort) * (Number.isFinite(input.containerBulk) ? input.containerBulk : 0);
+  const labelMisc = Number.isFinite(input.labelMisc) ? input.labelMisc ?? 0 : 0;
+  const fromLots = ingredientLots + containerLots;
+  const fromBulk = ingredientBulk + containerBulk;
+  const batch = fromLots + fromBulk + labelMisc;
+  const units = Math.max(0, input.units);
+  return {
+    batch: round(batch, 4),
+    unit: round(units > 0 ? batch / units : 0, 4),
+    fromLots: round(fromLots, 4),
+    fromBulk: round(fromBulk, 4),
+    short: input.lines.some((line) => line.shortG > 0.0005) || input.containerShort > 0,
+  };
+}
+
 export function priceFromMargin(unitCogs: number, marginPct: number): number {
   const margin = marginPct / 100;
   if (margin >= 1) return 0;

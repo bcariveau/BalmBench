@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyBatch, buildBatchPlan, nextBatchLotCode } from "../domain/batch";
-import { formatAmount, formatTempParts, formatWeight, money, phaseLabel, round, todayISO, uid } from "../domain/format";
+import { formatAmount, formatTempParts, money, phaseLabel, round, todayISO, uid } from "../domain/format";
 import { evaluateGuardrails, guardrailCounts } from "../domain/guardrails";
 import { scaleFormula, type ScaleInput } from "../domain/scale";
+import { densityGPerMl, displayToGrams, formatMass, formatQuantity, gramsToDisplay, unitLabel } from "../domain/units";
 import { useStore } from "../state/Store";
 import { Badge, Modal, NamePicker } from "../ui/bits";
-import { navigate } from "../ui/router";
-import type { Phase } from "../types";
+import { navigate, type BatchPrefill } from "../ui/router";
+import type { MeasureUnit, Phase } from "../types";
 
 const PHASES: Phase[] = ["water", "oil", "cool_down"];
 
-export function BatchView() {
-  const { state, mutate } = useStore();
+export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
+  const { state, mutate, patchSettings } = useStore();
+  const system = state.settings.unitSystem;
   const formula = state.formulas.find((item) => item.versions.length > 0) ?? state.formulas[0];
   const [formulaId, setFormulaId] = useState(formula?.id ?? "");
   const selectedFormula = state.formulas.find((item) => item.id === formulaId) ?? formula;
@@ -20,8 +22,8 @@ export function BatchView() {
   const [containerId, setContainerId] = useState(version?.defaultContainerId ?? state.containers[0]?.id ?? "");
   const container = state.containers.find((item) => item.id === containerId);
   const [mode, setMode] = useState<"weight" | "count">("weight");
-  const [weight, setWeight] = useState(version?.batchSizeDefaultG ?? 100);
-  const [unit, setUnit] = useState(state.settings.weightUnit);
+  const [weightG, setWeightG] = useState(version?.batchSizeDefaultG ?? 100);
+  const [entryUnit, setEntryUnit] = useState<MeasureUnit>(system === "imperial" ? "oz" : "g");
   const [count, setCount] = useState(12);
   const [fill, setFill] = useState(container?.approxFillG ?? 0);
   const [overage, setOverage] = useState(5);
@@ -40,11 +42,31 @@ export function BatchView() {
 
   useEffect(() => {
     if (!version) return;
-    setContainerId(version.defaultContainerId ?? state.containers[0]?.id ?? "");
-    setWeight(version.batchSizeDefaultG);
+    if (!prefill?.containerId) setContainerId(version.defaultContainerId ?? state.containers[0]?.id ?? "");
+    if (prefill?.weightG == null) setWeightG(version.batchSizeDefaultG);
     setUnitsTouched(false);
     setLotTouched(false);
   }, [version?.id, state.containers]);
+
+  useEffect(() => {
+    if (!prefill?.formulaId && prefill?.mode == null && prefill?.weightG == null && prefill?.count == null) return;
+    if (prefill.formulaId) {
+      const next = state.formulas.find((item) => item.id === prefill.formulaId);
+      if (next) {
+        setFormulaId(next.id);
+        setVersionId(next.versions.at(-1)?.id ?? "");
+      }
+    }
+    if (prefill.containerId) setContainerId(prefill.containerId);
+    if (prefill.mode) setMode(prefill.mode);
+    if (prefill.count != null) setCount(prefill.count);
+    if (prefill.weightG != null) setWeightG(prefill.weightG);
+    if (prefill.overage != null) setOverage(prefill.overage);
+    setUnitsTouched(false);
+    setLotTouched(false);
+    // Prefill is applied when the recipe link changes. Later edits on this screen stay put.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.formulaId, prefill?.mode, prefill?.containerId, prefill?.count, prefill?.weightG, prefill?.overage]);
 
   useEffect(() => {
     const next = state.containers.find((item) => item.id === containerId);
@@ -58,8 +80,8 @@ export function BatchView() {
 
   const scale: ScaleInput = {
     mode,
-    weightValue: weight,
-    weightUnit: unit,
+    weightValue: weightG,
+    weightUnit: "g",
     containerCount: count,
     fillG: fill,
     overagePct: mode === "count" ? overage : 0,
@@ -224,14 +246,28 @@ export function BatchView() {
           {mode === "weight" ? (
             <div className="fields cols-2">
               <label className="field">
-                <span>Batch weight</span>
-                <input type="number" min={0} step="0.1" value={weight} onChange={(event) => setWeight(Number(event.target.value) || 0)} />
+                <span>Batch weight ({unitLabel(entryUnit)})</span>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={round(gramsToDisplay(weightG, entryUnit), 3)}
+                  onChange={(event) => setWeightG(displayToGrams(Number(event.target.value) || 0, entryUnit))}
+                />
               </label>
               <label className="field">
                 <span>Unit</span>
-                <select value={unit} onChange={(event) => setUnit(event.target.value as "g" | "oz")}>
-                  <option value="g">g</option>
-                  <option value="oz">oz</option>
+                <select
+                  value={entryUnit}
+                  onChange={(event) => {
+                    setEntryUnit(event.target.value as MeasureUnit);
+                  }}
+                >
+                  {(system === "imperial" ? (["oz", "lb"] as const) : (["g", "kg"] as const)).map((unit) => (
+                    <option key={unit} value={unit}>
+                      {unitLabel(unit)}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="field">
@@ -254,8 +290,14 @@ export function BatchView() {
                 <input type="number" min={0} value={count} onChange={(event) => setCount(Number(event.target.value) || 0)} />
               </label>
               <label className="field">
-                <span>Fill weight (g)</span>
-                <input type="number" min={0} step="0.1" value={fill} onChange={(event) => setFill(Number(event.target.value) || 0)} />
+                <span>Fill weight ({system === "imperial" ? "oz" : "g"})</span>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={round(gramsToDisplay(fill, system === "imperial" ? "oz" : "g"), 3)}
+                  onChange={(event) => setFill(displayToGrams(Number(event.target.value) || 0, system === "imperial" ? "oz" : "g"))}
+                />
               </label>
               <label className="field">
                 <span>Pouring overage %</span>
@@ -264,7 +306,7 @@ export function BatchView() {
             </div>
           )}
           <p className="muted">
-            Batch {round(plan.batchG, 2)} g · {plan.units} units · fill {round(plan.fillG, 2)} g
+            Batch {formatMass(plan.batchG, system)} · {plan.units} units · fill {formatMass(plan.fillG, system)}
             {mode === "count" ? ` · ${overage}% overage` : ""}
           </p>
           <label className="field">
@@ -324,11 +366,11 @@ export function BatchView() {
               <div key={line.ingredientId} className={line.shortG > 0 ? "quote short" : "quote"}>
                 <div className="split">
                   <strong>{line.name}</strong>
-                  {line.shortG > 0 ? <Badge tone="clay">Short {round(line.shortG, 2)} g</Badge> : <Badge tone="sage">In stock</Badge>}
+                  {line.shortG > 0 ? <Badge tone="clay">Short {formatMass(line.shortG, system)}</Badge> : <Badge tone="sage">In stock</Badge>}
                 </div>
                 <span className="muted">
-                  Need {round(line.grams, 2)} g · on hand {round(line.availableG, 2)} g
-                  {line.deductions.length ? ` · ${line.deductions.map((item) => `${item.lotCode} ${round(item.grams, 2)} g`).join(", ")}` : ""}
+                  Need {formatMass(line.grams, system)} · on hand {formatMass(line.availableG, system)}
+                  {line.deductions.length ? ` · ${line.deductions.map((item) => `${item.lotCode} ${formatMass(item.grams, system)}`).join(", ")}` : ""}
                 </span>
               </div>
             ))}
@@ -350,7 +392,9 @@ export function BatchView() {
           lotCode={lotCode}
           plan={plan}
           version={version}
-          unit={unit}
+          system={system}
+          categories={Object.fromEntries(state.ingredients.map((item) => [item.id, item.category]))}
+          onToggleUnits={() => patchSettings({ unitSystem: system === "metric" ? "imperial" : "metric" }, true)}
           message={message}
           blocking={blocking}
           rd={rd}
@@ -373,7 +417,7 @@ export function BatchView() {
         <Modal title="Complete this batch?" onClose={() => setConfirmOpen(false)} testId="complete-confirm">
           <div className="stack">
             <p>
-              {lotCode} · {formatWeight(plan.batchG, "g")} · {plan.units} units
+              {lotCode} · {formatMass(plan.batchG, system)} · {plan.units} units
             </p>
             {plan.shortages.length ? (
               <>
@@ -438,7 +482,9 @@ function Workshop({
   lotCode,
   plan,
   version,
-  unit,
+  system,
+  categories,
+  onToggleUnits,
   message,
   blocking,
   rd,
@@ -450,7 +496,9 @@ function Workshop({
   lotCode: string;
   plan: NonNullable<ReturnType<typeof buildBatchPlan>>;
   version: { phaseTempsC: { melt?: { min?: number; max?: number }; waterHeat?: { min?: number; max?: number }; oilHeat?: { min?: number; max?: number }; coolDownAdd?: { min?: number; max?: number }; pour?: { min?: number; max?: number } }; steps: string[]; isAnhydrous: boolean };
-  unit: "g" | "oz";
+  system: "metric" | "imperial";
+  categories: Record<string, string>;
+  onToggleUnits: () => void;
   message: string;
   blocking: boolean;
   rd: boolean;
@@ -459,7 +507,6 @@ function Workshop({
   onComplete: () => void;
 }) {
   const wake = useWakeLock();
-  const [displayUnit, setDisplayUnit] = useState(unit);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const tempFor = (phase: Phase) => {
     if (phase === "water") return version.phaseTempsC.waterHeat ?? version.phaseTempsC.melt;
@@ -481,8 +528,8 @@ function Workshop({
         </button>
       </div>
       <div className="cluster">
-        <button className="btn" type="button" onClick={() => setDisplayUnit((current) => (current === "g" ? "oz" : "g"))}>
-          {displayUnit === "g" ? "Show oz" : "Show g"}
+        <button className="btn" type="button" onClick={onToggleUnits}>
+          {system === "metric" ? "Show imperial" : "Show metric"}
         </button>
         <button className="btn" type="button" onClick={wake.toggle} disabled={!wake.supported}>
           {wake.supported ? (wake.on ? "Awake" : "Stay awake") : "Wake lock unavailable"}
@@ -497,7 +544,7 @@ function Workshop({
           <strong>Short stock</strong>
           {plan.shortages.map((item) => (
             <p key={`${item.kind}-${item.id}`}>
-              {item.name}: need {formatAmount(item.needed)} {item.unit}, have {formatAmount(item.available)}, short {formatAmount(item.needed - item.available)}
+              {item.name}: need {item.unit === "g" ? formatMass(item.needed, system) : `${formatAmount(item.needed)} units`}, have {item.unit === "g" ? formatMass(item.available, system) : formatAmount(item.available)}, short {item.unit === "g" ? formatMass(item.needed - item.available, system) : formatAmount(item.needed - item.available)}
             </p>
           ))}
         </div>
@@ -531,7 +578,10 @@ function Workshop({
                   onChange={(event) => setChecked((current) => ({ ...current, [line.ingredientId]: event.target.checked }))}
                 />
                 <span className="row-name">{line.name}</span>
-                <span className="grams">{formatWeight(line.grams, displayUnit)}</span>
+                <span className="grams">
+                  {formatMass(line.grams, system)}
+                  {densityGPerMl(categories[line.ingredientId]) ? <small>{formatQuantity(line.grams, system, categories[line.ingredientId])}</small> : null}
+                </span>
               </label>
             ))}
           </section>

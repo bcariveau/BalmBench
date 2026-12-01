@@ -1,20 +1,15 @@
-import type { Container, Ingredient, IngredientLot, ContainerLot } from "../types";
+import type { BulkPrice, Container, ContainerLot, Ingredient, IngredientLot, MeasureUnit } from "../types";
+import { displayToGrams } from "./units";
 
-export function effectiveCostPerG(ingredient: Ingredient): number | null {
-  if (ingredient.costOverridePerG != null && Number.isFinite(ingredient.costOverridePerG)) {
-    return ingredient.costOverridePerG;
-  }
-  const quote = ingredient.quotes.find((item) => item.id === ingredient.activeQuoteId);
-  if (quote && Number.isFinite(quote.costPerG)) return quote.costPerG;
+export function effectiveCostPerG(ingredient: Pick<Ingredient, "bulk">): number | null {
+  const { packSizeG, priceUsd } = ingredient.bulk;
+  if (packSizeG > 0 && Number.isFinite(priceUsd)) return priceUsd / packSizeG;
   return null;
 }
 
-export function effectiveUnitCost(container: Container): number | null {
-  if (container.costOverrideUsd != null && Number.isFinite(container.costOverrideUsd)) {
-    return container.costOverrideUsd;
-  }
-  const quote = container.quotes.find((item) => item.id === container.activeQuoteId);
-  if (quote && Number.isFinite(quote.unitCostUsd)) return quote.unitCostUsd;
+export function effectiveUnitCost(container: Pick<Container, "bulk">): number | null {
+  const { packQty, priceUsd } = container.bulk;
+  if (packQty > 0 && Number.isFinite(priceUsd)) return priceUsd / packQty;
   return null;
 }
 
@@ -26,16 +21,47 @@ export function containerOnHand(lots: ContainerLot[], containerId: string): numb
   return lots.filter((lot) => lot.containerId === containerId).reduce((sum, lot) => sum + lot.qtyRemaining, 0);
 }
 
+export function nearestExpiry(lots: { qty: number; expirationDate: string }[]): string {
+  const dates = lots.filter((lot) => lot.qty > 0 && lot.expirationDate).map((lot) => lot.expirationDate);
+  if (!dates.length) return "";
+  return dates.slice().sort()[0];
+}
+
 export function ingredientMap(ingredients: Ingredient[]): Map<string, Ingredient> {
   return new Map(ingredients.map((item) => [item.id, item]));
 }
 
-export function recomputeIngredientQuote(quote: Ingredient["quotes"][number]): Ingredient["quotes"][number] {
-  const costPerG = quote.packSizeG > 0 ? quote.priceUsd / quote.packSizeG : quote.costPerG;
-  return { ...quote, costPerG };
+export function recomputeBulk(bulk: BulkPrice, kind: "mass" | "count", density = 1): BulkPrice {
+  if (kind === "count") {
+    const packQty = Math.max(0, Math.round(bulk.entryAmount));
+    return {
+      ...bulk,
+      packQty,
+      packSizeG: 0,
+      packLabel: bulk.packLabel.trim() || (packQty ? `Pack of ${packQty}` : ""),
+    };
+  }
+  const packSizeG = displayToGrams(bulk.entryAmount, bulk.entryUnit, density);
+  return {
+    ...bulk,
+    packSizeG,
+    packQty: 0,
+    packLabel: bulk.packLabel.trim() || packPhrase(bulk.entryAmount, bulk.entryUnit),
+  };
 }
 
-export function recomputeContainerQuote(quote: Container["quotes"][number]): Container["quotes"][number] {
-  const unitCostUsd = quote.packQty > 0 ? quote.priceUsd / quote.packQty : quote.unitCostUsd;
-  return { ...quote, unitCostUsd };
+export function packPhrase(amount: number, unit: MeasureUnit): string {
+  const unitText = unit === "flOz" ? "fl oz" : unit;
+  return `${amount} ${unitText}`;
+}
+
+/** Price a receipt from the current bulk pack, which the maker can override with what they actually paid. */
+export function proratePaid(qty: number, packSize: number, packPrice: number): number {
+  if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(packSize) || packSize <= 0 || !Number.isFinite(packPrice)) return 0;
+  return (qty / packSize) * packPrice;
+}
+
+export function unitCostFromPaid(paidUsd: number, qty: number): number {
+  if (!Number.isFinite(paidUsd) || !Number.isFinite(qty) || qty <= 0) return 0;
+  return paidUsd / qty;
 }

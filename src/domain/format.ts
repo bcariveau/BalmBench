@@ -72,6 +72,13 @@ export function formatTempRange(range?: { min?: number; max?: number } | null): 
   return `≥ ${min}°C (≥ ${cToF(min ?? 0)}°F)`;
 }
 
+export function formatDay(iso: string): string {
+  const [year, month, day] = iso.split("-").map((part) => Number(part));
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (!year || !month || !day || month < 1 || month > 12) return iso || "—";
+  return `${names[month - 1]} ${day}, ${year}`;
+}
+
 export function todayISO(date = new Date()): string {
   const z = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${z(date.getMonth() + 1)}-${z(date.getDate())}`;
