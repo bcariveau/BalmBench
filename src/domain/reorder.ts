@@ -1,4 +1,4 @@
-import type { Container, Formula, Ingredient, IngredientLot, MeasureUnit, PurchaseOption, Supplier } from "../types";
+import type { Container, ContainerLot, ContainerPurchaseOption, Formula, Ingredient, IngredientLot, MeasureUnit, PurchaseOption, Supplier } from "../types";
 import { isExpiredOn } from "./batch";
 import { minStockGrams, optionGrams, packPhrase } from "./catalog";
 import { round, todayISO } from "./format";
@@ -28,6 +28,8 @@ export interface PackOffer {
   sizeValue: number;
   sizeUnit: MeasureUnit;
   url: string;
+  /** How the pack reads to the owner, e.g. "1 lb" or "48-pack". Falls back to size and unit. */
+  label?: string;
 }
 
 export interface PackLine {
@@ -39,6 +41,12 @@ export interface PackLine {
   sizeValue: number;
   sizeUnit: MeasureUnit;
   url: string;
+  label?: string;
+}
+
+/** Display name for a pack: "1 lb", "48-pack". */
+export function packLabel(pack: { sizeValue: number; sizeUnit: MeasureUnit; label?: string }): string {
+  return pack.label || packPhrase(pack.sizeValue, pack.sizeUnit);
 }
 
 export interface PackSolution {
@@ -77,7 +85,40 @@ export function consumableGrams(plannedDemandG: number, shelfLifeMonths: number 
   return (plannedDemandG / horizonMonths) * Math.max(0, shelfLifeMonths);
 }
 
+/** Container packs as offers: "grams" is the container count, so the same pack search works on units. */
+export function offersFromContainerOptions(options: ContainerPurchaseOption[]): PackOffer[] {
+  return options
+    .filter((option) => option.packQty > 0 && Number.isFinite(option.priceUSD) && option.priceUSD >= 0)
+    .map((option) => ({
+      id: option.id,
+      supplierId: option.supplierId,
+      grams: option.packQty,
+      priceUSD: option.priceUSD,
+      sizeValue: option.packQty,
+      sizeUnit: "g" as MeasureUnit,
+      url: option.url,
+      label: `${option.packQty}-pack${option.notes ? ` (${option.notes.split(/[,.;]/)[0].trim()})` : ""}`,
+    }));
+}
+
+/** First clause of a pack note without prices, short enough for a label: "Certified Organic Naturally Refined". */
+export function shortNote(notes: string | undefined): string {
+  const text = (notes ?? "")
+    .replace(/\(.*?\)/g, "")
+    .replace(/\$[\d.,]+(\/\w+)?/g, "")
+    .split(/[.;]/)[0]
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > 36 ? `${text.slice(0, 35).trim()}…` : text;
+}
+
 export function offersFromOptions(options: PurchaseOption[], density = 1): PackOffer[] {
+  // Two packs of the same size from one supplier are different grades; name the grade so they can be told apart.
+  const sameSize = new Map<string, number>();
+  for (const option of options) {
+    const key = `${option.supplierId}|${option.sizeValue}|${option.sizeUnit}`;
+    sameSize.set(key, (sameSize.get(key) ?? 0) + 1);
+  }
   return options
     .map((option) => ({
       id: option.id,
@@ -87,6 +128,10 @@ export function offersFromOptions(options: PurchaseOption[], density = 1): PackO
       sizeValue: option.sizeValue,
       sizeUnit: option.sizeUnit,
       url: option.url,
+      label:
+        (sameSize.get(`${option.supplierId}|${option.sizeValue}|${option.sizeUnit}`) ?? 0) > 1 && shortNote(option.notes)
+          ? `${packPhrase(option.sizeValue, option.sizeUnit)} · ${shortNote(option.notes)}`
+          : packPhrase(option.sizeValue, option.sizeUnit),
     }))
     .filter((offer) => offer.grams > 0 && Number.isFinite(offer.priceUSD) && offer.priceUSD >= 0);
 }
@@ -161,6 +206,7 @@ export function choosePacks(offers: PackOffer[], requiredG: number, consumableG:
         sizeValue: offer.sizeValue,
         sizeUnit: offer.sizeUnit,
         url: offer.url,
+        label: offer.label,
       });
     });
     if (purchasedG + 1e-6 < requiredG) return;
@@ -203,6 +249,7 @@ function soloSolution(offer: PackOffer, qty: number, consumableG: number | null)
         sizeValue: offer.sizeValue,
         sizeUnit: offer.sizeUnit,
         url: offer.url,
+        label: offer.label,
       },
     ],
     purchasedG,
@@ -227,7 +274,7 @@ export function packWarnings(offers: PackOffer[], chosen: PackSolution, consumab
     if (chosenIds.has(offer.id) || offer.grams <= largestChosen + 0.05 || offer.grams <= consumableG + 0.05) continue;
     if (!larger || offer.priceUSD / offer.grams < larger.priceUSD / larger.grams) larger = offer;
   }
-  if (larger) warnings.push(`A larger ${packPhrase(larger.sizeValue, larger.sizeUnit)} pack would expire before it is used up.`);
+  if (larger) warnings.push(`A larger ${packLabel(larger)} pack would expire before it is used up.`);
   return warnings;
 }
 
@@ -272,6 +319,7 @@ export interface OrderLine {
   priceEach: number;
   lineTotal: number;
   url: string;
+  label?: string;
 }
 
 export interface SupplierOrder {
@@ -297,7 +345,12 @@ export interface ConsolidationSuggestion {
 }
 
 export interface MaterialRecommendation {
+  /** Ingredient id, or `container:<id>` for packaging. Used as the material's key everywhere in the plan. */
   ingredientId: string;
+  kind: "ingredient" | "container";
+  /** The ingredient or container id without the prefix. */
+  itemId: string;
+  /** For containers every amount below is a count of containers, not grams. */
   ingredientName: string;
   plannedDemandG: number;
   minStockG: number;
@@ -312,6 +365,94 @@ export interface MaterialRecommendation {
   lines: PackLine[];
   warnings: string[];
   uncovered: boolean;
+  /** True when the owner picked the packs; false when the planner did. */
+  overridden: boolean;
+  /** The planner's own pick, so the page can offer it back after an override. */
+  auto: PackSolution | null;
+}
+
+/** One pack in a manual choice. A null qty scales with the need: just enough of this pack to cover what the other lines leave. */
+export interface PackOverrideLine {
+  optionId: string;
+  qty: number | null;
+}
+
+/** Manual pack choices keyed by material key (ingredient id, or `container:<id>`). */
+export type PackOverrides = Record<string, PackOverrideLine[]>;
+
+export function containerKey(containerId: string): string {
+  return `container:${containerId}`;
+}
+
+/**
+ * Turn a manual choice into packs. Fixed quantities are kept as typed. Auto lines cover the rest of the need,
+ * all of it on the largest auto pack, so a bigger plan buys more of the chosen size without re-picking it.
+ */
+export function resolveOverride(offers: PackOffer[], lines: PackOverrideLine[], requiredG: number, consumableG: number | null): PackSolution | null {
+  const byId = new Map(offers.map((offer) => [offer.id, offer]));
+  const valid = lines.filter((line) => byId.has(line.optionId));
+  if (!valid.length) return null;
+  const counts = new Map<string, number>();
+  let fixedG = 0;
+  for (const line of valid) {
+    if (line.qty == null) continue;
+    const qty = Math.max(0, Math.floor(line.qty));
+    counts.set(line.optionId, (counts.get(line.optionId) ?? 0) + qty);
+    fixedG += qty * (byId.get(line.optionId) as PackOffer).grams;
+  }
+  const autos = valid.filter((line) => line.qty == null).map((line) => byId.get(line.optionId) as PackOffer);
+  const remaining = requiredG - fixedG;
+  if (autos.length && remaining > 0.0005) {
+    const largest = autos.reduce((best, offer) => (offer.grams > best.grams ? offer : best), autos[0]);
+    counts.set(largest.id, (counts.get(largest.id) ?? 0) + Math.ceil((remaining - 1e-9) / largest.grams));
+  }
+  const packLines: PackLine[] = [];
+  let purchasedG = 0;
+  let priceUSD = 0;
+  for (const [optionId, qty] of counts) {
+    if (qty <= 0) continue;
+    const offer = byId.get(optionId) as PackOffer;
+    purchasedG += qty * offer.grams;
+    priceUSD += qty * offer.priceUSD;
+    packLines.push({
+      optionId,
+      supplierId: offer.supplierId,
+      qty,
+      gramsEach: offer.grams,
+      priceEach: offer.priceUSD,
+      sizeValue: offer.sizeValue,
+      sizeUnit: offer.sizeUnit,
+      url: offer.url,
+      label: offer.label,
+    });
+  }
+  const usableG = usableOf(purchasedG, consumableG);
+  return { lines: packLines, purchasedG, usableG, priceUSD, costPerUsableG: usableG > 0 ? priceUSD / usableG : null };
+}
+
+/** Containers each planned batch fills, by container id. */
+export function demandByContainer(formulas: Formula[], containers: Container[], plans: PlannedBatch[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const plan of plans) {
+    const formula = formulas.find((item) => item.id === plan.formulaId);
+    if (!formula) continue;
+    const version = (plan.versionId ? formula.versions.find((item) => item.id === plan.versionId) : null) ?? latestVersion(formula);
+    if (!version) continue;
+    const containerId = plan.containerId ?? version.defaultContainerId;
+    const container = containers.find((item) => item.id === containerId);
+    const times = Math.max(0, Math.floor(plan.count));
+    if (!container || times === 0) continue;
+    const scaled = scaleFormula([], {
+      mode: plan.mode,
+      weightValue: plan.mode === "weight" ? plan.weightG : 0,
+      weightUnit: "g",
+      containerCount: plan.mode === "count" ? plan.containerCount : 0,
+      fillG: container.approxFillG,
+      overagePct: plan.overagePct,
+    });
+    totals.set(container.id, (totals.get(container.id) ?? 0) + scaled.units * times);
+  }
+  return totals;
 }
 
 export interface ReorderPlan {
@@ -355,6 +496,7 @@ function linesFromSolution(ingredientId: string, ingredientName: string, solutio
     priceEach: line.priceEach,
     lineTotal: line.qty * line.priceEach,
     url: line.url,
+    label: line.label,
   }));
 }
 
@@ -426,6 +568,7 @@ function smallestCover(offers: PackOffer[], requiredG: number): PackSolution | n
         sizeValue: offer.sizeValue,
         sizeUnit: offer.sizeUnit,
         url: offer.url,
+        label: offer.label,
       },
     ],
     purchasedG: qty * offer.grams,
@@ -436,7 +579,7 @@ function smallestCover(offers: PackOffer[], requiredG: number): PackSolution | n
 }
 
 function describeLines(lines: PackLine[]): string {
-  return lines.map((line) => `${packPhrase(line.sizeValue, line.sizeUnit)} × ${line.qty}`).join(", ");
+  return lines.map((line) => `${packLabel(line)} × ${line.qty}`).join(", ");
 }
 
 export function suggestConsolidation(input: {
@@ -473,7 +616,7 @@ export function suggestConsolidation(input: {
         extraCost,
         shippingSaved,
         netSavings,
-        message: `Add ${extraQty} more ${packPhrase(line.sizeValue, line.sizeUnit)} of ${line.ingredientName} from ${order.supplierName} (${formatDollars(extraCost)}) to reach free shipping and save ${formatDollars(shippingSaved)}.`,
+        message: `Add ${extraQty} more ${packLabel(line)} of ${line.ingredientName} from ${order.supplierName} (${formatDollars(extraCost)}) to reach free shipping and save ${formatDollars(shippingSaved)}.`,
       };
       if (!best || candidate.netSavings > best.netSavings) best = candidate;
     }
@@ -495,7 +638,7 @@ export function suggestConsolidation(input: {
           extraCost,
           shippingSaved,
           netSavings: shippingSaved - extraCost,
-          message: `Bump ${material.ingredientName} to ${packPhrase(offer.sizeValue, offer.sizeUnit)} × ${qty} at ${order.supplierName} (${formatDollars(extraCost)} more) to reach free shipping and save ${formatDollars(shippingSaved)}.`,
+          message: `Bump ${material.ingredientName} to ${packLabel(offer)} × ${qty} at ${order.supplierName} (${formatDollars(extraCost)} more) to reach free shipping and save ${formatDollars(shippingSaved)}.`,
         };
         if (!best || candidate.netSavings > best.netSavings) best = candidate;
       }
@@ -576,6 +719,8 @@ export function planReorder(input: {
   plans: PlannedBatch[];
   horizonMonths?: number;
   today?: string;
+  containerLots?: ContainerLot[];
+  overrides?: PackOverrides;
 }): ReorderPlan {
   const today = input.today ?? todayISO();
   const horizonMonths = input.horizonMonths == null ? 3 : input.horizonMonths;
@@ -585,9 +730,65 @@ export function planReorder(input: {
   const baselineLines: OrderLine[] = [];
   const consolidationInputs: Parameters<typeof suggestConsolidation>[0]["materials"] = [];
 
+  const overrides = input.overrides ?? {};
+
+  const addMaterial = (spec: {
+    key: string;
+    kind: "ingredient" | "container";
+    itemId: string;
+    name: string;
+    plannedDemandG: number;
+    minStockG: number;
+    onHandG: number;
+    expiredG: number;
+    offers: PackOffer[];
+    consumableG: number | null;
+    shelfLifeMonths: number | null;
+  }) => {
+    const { key, name, plannedDemandG, offers, consumableG } = spec;
+    const requiredG = requiredPurchaseGrams(plannedDemandG, spec.minStockG, spec.onHandG);
+    if (requiredG <= 0.0005 && plannedDemandG <= 0.0005) return;
+    const needed = requiredG > 0.0005;
+    const auto = needed ? choosePacks(offers, requiredG, consumableG) : null;
+    const manual = overrides[key]?.length ? resolveOverride(offers, overrides[key], requiredG, consumableG) : null;
+    const chosen = manual ?? auto;
+    const baseline = needed ? smallestCover(offers, requiredG) : null;
+    if (chosen && chosen.lines.length) {
+      chosenLines.push(...linesFromSolution(key, name, chosen));
+      // Never suggest moving or bumping packs the owner picked by hand.
+      if (!manual) consolidationInputs.push({ ingredientId: key, ingredientName: name, requiredG, consumableG, offers, chosen });
+    }
+    if (baseline) baselineLines.push(...linesFromSolution(key, name, baseline));
+    const warnings: string[] = [];
+    if (manual && manual.purchasedG + 1e-6 < requiredG) {
+      warnings.push(`Your packs cover ${round(manual.purchasedG, 1)} of the ${round(requiredG, 1)} ${spec.kind === "container" ? "containers" : "g"} needed.`);
+    }
+    if (chosen) warnings.push(...packWarnings(offers, chosen, consumableG, spec.shelfLifeMonths));
+    else if (needed) warnings.push("No purchase option covers this material.");
+    materials.push({
+      ingredientId: key,
+      kind: spec.kind,
+      itemId: spec.itemId,
+      ingredientName: name,
+      plannedDemandG,
+      minStockG: spec.minStockG,
+      onHandG: spec.onHandG,
+      expiredG: spec.expiredG,
+      requiredG,
+      purchasedG: chosen?.purchasedG ?? 0,
+      usableG: chosen?.usableG ?? 0,
+      priceUSD: chosen?.priceUSD ?? 0,
+      costPerUsableG: chosen?.costPerUsableG ?? null,
+      lines: chosen?.lines ?? [],
+      warnings,
+      uncovered: needed && !chosen,
+      overridden: Boolean(manual),
+      auto,
+    });
+  };
+
   for (const ingredient of input.ingredients) {
     const plannedDemandG = demand.get(ingredient.id) ?? 0;
-    const minStockG = minStockGrams(ingredient);
     let onHandG = 0;
     let expiredG = 0;
     for (const lot of input.ingredientLots) {
@@ -595,39 +796,36 @@ export function planReorder(input: {
       if (isExpiredOn(lot.expirationDate, today)) expiredG += lot.qtyRemainingG;
       else onHandG += lot.qtyRemainingG;
     }
-    const requiredG = requiredPurchaseGrams(plannedDemandG, minStockG, onHandG);
-    if (requiredG <= 0.0005 && plannedDemandG <= 0.0005) continue;
-    const offers = offersFromOptions(ingredient.purchaseOptions, densityGPerMl(ingredient.category) ?? 1);
-    const consumableG = consumableGrams(plannedDemandG, ingredient.shelfLifeMonths, horizonMonths);
-    const chosen = requiredG > 0.0005 ? choosePacks(offers, requiredG, consumableG) : null;
-    const baseline = requiredG > 0.0005 ? smallestCover(offers, requiredG) : null;
-    if (chosen) {
-      chosenLines.push(...linesFromSolution(ingredient.id, ingredient.name, chosen));
-      consolidationInputs.push({
-        ingredientId: ingredient.id,
-        ingredientName: ingredient.name,
-        requiredG,
-        consumableG,
-        offers,
-        chosen,
-      });
-    }
-    if (baseline) baselineLines.push(...linesFromSolution(ingredient.id, ingredient.name, baseline));
-    materials.push({
-      ingredientId: ingredient.id,
-      ingredientName: ingredient.name,
+    addMaterial({
+      key: ingredient.id,
+      kind: "ingredient",
+      itemId: ingredient.id,
+      name: ingredient.name,
       plannedDemandG,
-      minStockG,
+      minStockG: minStockGrams(ingredient),
       onHandG,
       expiredG,
-      requiredG,
-      purchasedG: chosen?.purchasedG ?? 0,
-      usableG: chosen?.usableG ?? 0,
-      priceUSD: chosen?.priceUSD ?? 0,
-      costPerUsableG: chosen?.costPerUsableG ?? null,
-      lines: chosen?.lines ?? [],
-      warnings: chosen ? packWarnings(offers, chosen, consumableG, ingredient.shelfLifeMonths) : requiredG > 0.0005 ? ["No purchase option covers this material."] : [],
-      uncovered: requiredG > 0.0005 && !chosen,
+      offers: offersFromOptions(ingredient.purchaseOptions, densityGPerMl(ingredient.category) ?? 1),
+      consumableG: consumableGrams(plannedDemandG, ingredient.shelfLifeMonths, horizonMonths),
+      shelfLifeMonths: ingredient.shelfLifeMonths,
+    });
+  }
+
+  const containerDemand = demandByContainer(input.formulas, input.containers, input.plans);
+  for (const container of input.containers) {
+    const onHand = (input.containerLots ?? []).filter((lot) => lot.containerId === container.id).reduce((sum, lot) => sum + Math.max(0, lot.qtyRemaining), 0);
+    addMaterial({
+      key: containerKey(container.id),
+      kind: "container",
+      itemId: container.id,
+      name: container.name,
+      plannedDemandG: containerDemand.get(container.id) ?? 0,
+      minStockG: Math.max(0, container.reorderThresholdUnits || 0),
+      onHandG: onHand,
+      expiredG: 0,
+      offers: offersFromContainerOptions(container.purchaseOptions ?? []),
+      consumableG: null,
+      shelfLifeMonths: null,
     });
   }
 

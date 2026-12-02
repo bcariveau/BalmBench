@@ -1,4 +1,16 @@
-import type { BulkPrice, Container, ContainerLot, Ingredient, IngredientLot, MeasureUnit, PurchaseOption, StockAmount } from "../types";
+import type {
+  BulkPrice,
+  Container,
+  ContainerLot,
+  ContainerPurchaseOption,
+  Ingredient,
+  IngredientLot,
+  MeasureUnit,
+  PurchaseOption,
+  StockAmount,
+  Supplier,
+} from "../types";
+import { supplierIdFromName } from "./suppliers";
 import { displayToGrams, densityGPerMl } from "./units";
 
 export function optionGrams(option: Pick<PurchaseOption, "sizeValue" | "sizeUnit">, density = 1): number {
@@ -39,10 +51,37 @@ export function minStockGrams(ingredient: { minStock?: StockAmount; category?: s
   return displayToGrams(ingredient.minStock.value, ingredient.minStock.unit, densityGPerMl(ingredient.category) ?? 1);
 }
 
-export function effectiveUnitCost(container: Pick<Container, "bulk">): number | null {
+export function containerOptionUnitCost(option: Pick<ContainerPurchaseOption, "packQty" | "priceUSD">): number | null {
+  if (option.packQty > 0 && Number.isFinite(option.priceUSD) && option.priceUSD > 0) return option.priceUSD / option.packQty;
+  return null;
+}
+
+/** Cheapest per container across every pack option; the legacy bulk price when there are none. */
+export function effectiveUnitCost(container: Pick<Container, "bulk"> & { purchaseOptions?: ContainerPurchaseOption[] }): number | null {
+  const costs = (container.purchaseOptions ?? []).map(containerOptionUnitCost).filter((cost): cost is number => cost != null);
+  if (costs.length) return Math.min(...costs);
   const { packQty, priceUsd } = container.bulk;
   if (packQty > 0 && Number.isFinite(priceUsd)) return priceUsd / packQty;
   return null;
+}
+
+/** Older benches stored one bulk pack per container. Turn it into a purchase option so it can sit next to the others. */
+export function containerOptionsFromBulk(container: Pick<Container, "id" | "bulk">, suppliers: Pick<Supplier, "id" | "name">[]): ContainerPurchaseOption[] {
+  const { bulk } = container;
+  if (!(bulk.packQty > 0) || !(bulk.priceUsd > 0)) return [];
+  const name = bulk.supplier.trim();
+  const supplier = suppliers.find((item) => item.name.trim().toLowerCase() === name.toLowerCase());
+  return [
+    {
+      id: `${container.id}-bulk`,
+      supplierId: supplier?.id ?? supplierIdFromName(name),
+      packQty: bulk.packQty,
+      priceUSD: bulk.priceUsd,
+      url: bulk.url,
+      checkedDate: bulk.checkedDate,
+      notes: bulk.packLabel,
+    },
+  ];
 }
 
 export function ingredientOnHand(lots: IngredientLot[], ingredientId: string): number {

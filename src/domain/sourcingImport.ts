@@ -1,6 +1,7 @@
-import type { AppState, Ingredient, MeasureUnit, PurchaseOption, Supplier } from "../types";
+import type { AppState, Container, ContainerPurchaseOption, Ingredient, MeasureUnit, PurchaseOption, Supplier } from "../types";
 import { uid } from "./format";
-import { blankSupplier, handlingFeeFrom } from "./suppliers";
+import { displayToGrams } from "./units";
+import { blankSupplier, handlingFeeFrom, supplierIdFromName } from "./suppliers";
 
 export interface SourcingPack {
   supplierId: string;
@@ -9,6 +10,9 @@ export interface SourcingPack {
   priceUSD: number;
   url: string;
   checkedDate: string;
+  /** Containers per pack. Present only on packaging rows; sizeValue is then the container's fill size. */
+  packQty?: number;
+  notes?: string;
 }
 
 export interface SourcingMaterial {
@@ -36,6 +40,11 @@ export interface ImportPreview {
   suppliersUpdated: number;
   materialsUpdated: number;
   materialsCreated: number;
+  containersUpdated: number;
+  /** Pack sizes added across materials and containers that the bench did not list before. */
+  packsAdded: number;
+  /** Packs the bench already listed whose price changed. */
+  packsRepriced: number;
   unmatched: UnmatchedRow[];
   gaps: string[];
 }
@@ -108,6 +117,8 @@ export function parseSourcingFile(value: unknown): { ok: true; file: SourcingFil
           priceUSD: num(pack.priceUSD),
           url: str(pack.url),
           checkedDate: str(pack.checkedDate),
+          packQty: Math.max(0, Math.round(num(pack.packQty))),
+          notes: str(pack.notes),
         });
       }
     }
@@ -154,6 +165,9 @@ export function applySourcingImport(state: AppState, file: SourcingFile): { stat
     suppliersUpdated: 0,
     materialsUpdated: 0,
     materialsCreated: 0,
+    containersUpdated: 0,
+    packsAdded: 0,
+    packsRepriced: 0,
     unmatched: [],
     gaps: file.gaps ?? [],
   };
@@ -168,55 +182,178 @@ export function applySourcingImport(state: AppState, file: SourcingFile): { stat
     }
   }
 
+  // Older benches made supplier ids from names ("sks-bottle-packaging"). Point those at the file's ids ("sks-bottle")
+  // so the same supplier is not listed twice.
+  const alias = new Map<string, string>();
+  for (const supplier of file.suppliers) {
+    const derived = supplierIdFromName(supplier.name);
+    // Only when the bench has no supplier of its own under that id; a real supplier is never merged into another.
+    if (derived !== supplier.id && !state.suppliers.some((item) => item.id === derived)) alias.set(derived, supplier.id);
+  }
+  const realias = <T extends { supplierId: string }>(option: T): T =>
+    alias.has(option.supplierId) ? { ...option, supplierId: alias.get(option.supplierId) as string } : { ...option };
   const ingredients = state.ingredients.map((ingredient) => ({
     ...ingredient,
-    purchaseOptions: ingredient.purchaseOptions.map((option) => ({ ...option })),
+    purchaseOptions: ingredient.purchaseOptions.map(realias),
     minStock: { ...ingredient.minStock },
+  }));
+  const containers = state.containers.map((container) => ({
+    ...container,
+    purchaseOptions: (container.purchaseOptions ?? []).map(realias),
   }));
 
   for (const material of file.materials) {
-    if (!material.materialName.trim() && !material.inci.trim()) {
+    const label = material.materialName.trim() || material.inci.trim();
+    if (!label) {
       preview.unmatched.push({ label: "Blank material", reason: "Needs a material name or an INCI name." });
       continue;
     }
-    const packs: PurchaseOption[] = [];
-    for (const pack of material.packs) {
-      if (!pack.supplierId || !knownSupplier(pack.supplierId, file, state.suppliers)) {
-        const label = material.materialName.trim() || material.inci.trim();
-        preview.unmatched.push({
-          label,
-          reason: pack.supplierId ? `Supplier ${pack.supplierId} is not in this file or the bench.` : "Pack is missing a supplier id.",
-        });
+    const usable = material.packs.filter((pack) => {
+      if (pack.supplierId && knownSupplier(pack.supplierId, file, state.suppliers)) return true;
+      preview.unmatched.push({
+        label,
+        reason: pack.supplierId ? `Supplier ${pack.supplierId} is not in this file or the bench.` : "Pack is missing a supplier id.",
+      });
+      return false;
+    });
+    for (const pack of usable) {
+      if (!suppliers.some((supplier) => supplier.id === pack.supplierId)) suppliers.push(blankSupplier(pack.supplierId, pack.supplierId));
+    }
+
+    if (isPackaging(material)) {
+      const container = matchContainer(containers, material);
+      if (!container) {
+        preview.unmatched.push({ label, reason: "No container in the bench matches this packaging. Add it under Inventory → Catalog, then import again." });
         continue;
       }
-      if (!suppliers.some((supplier) => supplier.id === pack.supplierId)) {
-        suppliers.push(blankSupplier(pack.supplierId, pack.supplierId));
-      }
-      packs.push({
-        id: uid("pack"),
-        supplierId: pack.supplierId,
-        sizeValue: pack.sizeValue,
-        sizeUnit: pack.sizeUnit,
-        priceUSD: pack.priceUSD,
-        url: pack.url,
-        checkedDate: pack.checkedDate,
-      });
+      const incoming = usable
+        .filter((pack) => (pack.packQty ?? 0) > 0)
+        .map((pack) => ({
+          id: uid("cpack"),
+          supplierId: pack.supplierId,
+          packQty: pack.packQty ?? 0,
+          priceUSD: pack.priceUSD,
+          url: pack.url,
+          checkedDate: pack.checkedDate,
+          notes: pack.notes ?? "",
+        }));
+      const merged = mergeOptions(container.purchaseOptions, incoming, containerKey);
+      container.purchaseOptions = merged.options;
+      preview.packsAdded += merged.added;
+      preview.packsRepriced += merged.repriced;
+      preview.containersUpdated += 1;
+      continue;
     }
+
+    const packs: PurchaseOption[] = usable.map((pack) => ({
+      id: uid("pack"),
+      supplierId: pack.supplierId,
+      sizeValue: pack.sizeValue,
+      sizeUnit: pack.sizeUnit,
+      priceUSD: pack.priceUSD,
+      url: pack.url,
+      checkedDate: pack.checkedDate,
+      notes: pack.notes ?? "",
+    }));
     const existing = matchIngredient(ingredients, material);
     if (existing) {
-      existing.purchaseOptions = packs;
+      const merged = mergeOptions(existing.purchaseOptions, packs, ingredientKey);
+      existing.purchaseOptions = merged.options;
+      preview.packsAdded += merged.added;
+      preview.packsRepriced += merged.repriced;
       if (material.shelfLifeProvided) existing.shelfLifeMonths = material.shelfLifeMonths;
       preview.materialsUpdated += 1;
     } else {
       ingredients.push(newIngredient(material, packs));
+      preview.packsAdded += packs.length;
       preview.materialsCreated += 1;
     }
   }
 
   return {
-    state: { ...state, suppliers, ingredients },
+    state: { ...state, suppliers, ingredients, containers },
     preview,
   };
+}
+
+function ingredientKey(option: PurchaseOption): string {
+  return `${option.supplierId}|${option.sizeValue}|${option.sizeUnit}|${option.url.trim().toLowerCase()}|${variantOf(option.notes ?? "")}`;
+}
+
+/** "Certified Organic Naturally Refined ($9.08/lb)." and "Naturally Refined." differ; prices inside a note do not count. */
+export function variantOf(notes: string): string {
+  return notes
+    .toLowerCase()
+    .replace(/\(.*?\)/g, "")
+    .replace(/\$[\d.,]+(\/\w+)?/g, "")
+    .replace(/[^a-z]+/g, " ")
+    .trim();
+}
+
+function containerKey(option: ContainerPurchaseOption): string {
+  return `${option.supplierId}|${option.packQty}|${option.url.trim().toLowerCase()}`;
+}
+
+/**
+ * Fresh supplier data replaces what the bench had from the same supplier, so prices and dropped sizes stay current.
+ * Packs from suppliers the file does not cover are kept, and so is any pack checked more recently than the file.
+ * A pack that matches an existing one keeps its id, so a reorder override that points at it still works.
+ */
+export function mergeOptions<T extends { id: string; supplierId: string; priceUSD: number; checkedDate: string }>(
+  current: T[],
+  incoming: T[],
+  key: (option: T) => string,
+): { options: T[]; added: number; repriced: number } {
+  if (!incoming.length) return { options: current, added: 0, repriced: 0 };
+  const covered = new Set(incoming.map((option) => option.supplierId));
+  const byKey = new Map(current.map((option) => [key(option), option]));
+  let added = 0;
+  let repriced = 0;
+  const refreshed = incoming.map((option) => {
+    const previous = byKey.get(key(option));
+    if (!previous) added += 1;
+    else if (Math.abs(previous.priceUSD - option.priceUSD) > 0.0049) repriced += 1;
+    return previous ? { ...option, id: previous.id } : option;
+  });
+  // Newest check date per supplier in the file. A pack the owner entered or re-checked after that is theirs to keep.
+  const fileDate = new Map<string, string>();
+  for (const option of incoming) if ((fileDate.get(option.supplierId) ?? "") < option.checkedDate) fileDate.set(option.supplierId, option.checkedDate);
+  const incomingKeys = new Set(incoming.map(key));
+  const kept = current.filter(
+    (option) =>
+      !covered.has(option.supplierId) ||
+      (!incomingKeys.has(key(option)) && Boolean(option.checkedDate) && option.checkedDate > (fileDate.get(option.supplierId) ?? "")),
+  );
+  return { options: [...kept, ...refreshed], added, repriced };
+}
+
+function isPackaging(material: SourcingMaterial): boolean {
+  if (material.packs.some((pack) => (pack.packQty ?? 0) > 0)) return true;
+  return material.inci.trim().toLowerCase().startsWith("n/a");
+}
+
+function matchContainer(containers: Container[], material: SourcingMaterial): Container | undefined {
+  const name = norm(material.materialName);
+  const byName = containers.find((item) => norm(item.name) === name);
+  if (byName) return byName;
+  // Fall back to the same fill size and the same kind of container (tube, tin, jar) named in the material.
+  const size = material.packs.find((pack) => pack.sizeValue > 0);
+  if (!size) return undefined;
+  const fillG = displayToGrams(size.sizeValue, size.sizeUnit);
+  const candidates = containers.filter((item) => {
+    const sameKind = item.type && name.includes(norm(item.type));
+    const labelG = sizeLabelGrams(item.sizeLabel);
+    return sameKind && labelG != null && Math.abs(labelG - fillG) <= Math.max(0.5, fillG * 0.05);
+  });
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+function sizeLabelGrams(label: string): number | null {
+  const match = label.trim().toLowerCase().match(/^([\d.]+)\s*(fl\.?\s*oz|oz|g|ml)\b/);
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value)) return null;
+  return displayToGrams(value, asUnit(match[2]));
 }
 
 function newIngredient(material: SourcingMaterial, packs: PurchaseOption[]): Ingredient {

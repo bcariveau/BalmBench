@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { formatDay } from "../domain/format";
 import packSizes from "../data/pack-sizes.json";
 import { applySourcingImport, parseSourcingFile, previewSourcingImport, type ImportPreview, type SourcingFile } from "../domain/sourcingImport";
 import { useStore } from "../state/Store";
@@ -137,5 +138,64 @@ export function LoadBundledCatalogButton() {
         </div>
       ) : null}
     </>
+  );
+}
+
+const DISMISS_KEY = "balmbench.catalogUpdateDismissed";
+
+/**
+ * Offers the bundled supplier catalog when it has pack sizes or prices this bench does not.
+ * It compares data, so a bench that already has everything never sees it, on any device.
+ */
+export function CatalogUpdateBanner() {
+  const { state, mutate } = useStore();
+  const generated = typeof (packSizes as { generatedDate?: unknown }).generatedDate === "string" ? (packSizes as { generatedDate: string }).generatedDate : "";
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISS_KEY) === generated;
+    } catch {
+      return false;
+    }
+  });
+  const parsed = useMemo(() => parseSourcingFile(packSizes), []);
+  const preview = useMemo(() => (parsed.ok ? previewSourcingImport(state, parsed.file) : null), [parsed, state]);
+  if (dismissed || !parsed.ok || !preview) return null;
+  const changes = preview.packsAdded + preview.packsRepriced;
+  if (!changes) return null;
+  return (
+    <div className="banner split catalog-update" data-testid="catalog-update">
+      <span>
+        Supplier catalog{generated ? ` checked ${formatDay(generated)}` : ""}:{" "}
+        {preview.packsAdded ? `${preview.packsAdded} pack size${preview.packsAdded === 1 ? "" : "s"} you don't have yet` : ""}
+        {preview.packsAdded && preview.packsRepriced ? " and " : ""}
+        {preview.packsRepriced ? `${preview.packsRepriced} price change${preview.packsRepriced === 1 ? "" : "s"}` : ""}. Your lots and stock are not touched.
+      </span>
+      <span className="cluster">
+        <button
+          className="btn primary"
+          type="button"
+          onClick={() => {
+            const file = parsed.file;
+            mutate((current) => applySourcingImport(current, file).state);
+          }}
+        >
+          Update sizes and prices
+        </button>
+        <button
+          className="btn ghost"
+          type="button"
+          onClick={() => {
+            try {
+              localStorage.setItem(DISMISS_KEY, generated);
+            } catch {
+              /* Dismissed for this visit only. */
+            }
+            setDismissed(true);
+          }}
+        >
+          Not now
+        </button>
+      </span>
+    </div>
   );
 }

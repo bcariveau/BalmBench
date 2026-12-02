@@ -5,6 +5,7 @@ import type {
   CompletedBatch,
   Container,
   ContainerLot,
+  ContainerPurchaseOption,
   Formula,
   FormulaVersion,
   Ingredient,
@@ -16,6 +17,7 @@ import type {
   Supplier,
   UnitSystem,
 } from "../types";
+import { containerOptionsFromBulk } from "./catalog";
 import { displayToGrams, densityGPerMl, inferEntry } from "./units";
 import { SCHEMA_VERSION, createSeedState, defaultSettings } from "./seed";
 import { blankSupplier, handlingFeeFrom, supplierIdFromName, UNKNOWN_SUPPLIER_ID, unknownSupplier } from "./suppliers";
@@ -264,9 +266,29 @@ function migrateIngredient(raw: unknown, suppliers: Supplier[]): Ingredient | nu
   };
 }
 
-function migrateContainer(raw: unknown): Container | null {
+function migrateContainerOption(raw: unknown, index: number, containerId: string): ContainerPurchaseOption | null {
+  if (!isRecord(raw)) return null;
+  const packQty = Math.max(0, Math.round(num(raw.packQty)));
+  if (!packQty) return null;
+  return {
+    id: str(raw.id) || `${containerId}-pack-${index}`,
+    supplierId: str(raw.supplierId) || UNKNOWN_SUPPLIER_ID,
+    packQty,
+    priceUSD: num(raw.priceUSD, num(raw.priceUsd)),
+    url: str(raw.url),
+    checkedDate: str(raw.checkedDate),
+    notes: str(raw.notes),
+  };
+}
+
+function migrateContainer(raw: unknown, suppliers: Supplier[]): Container | null {
   if (!isRecord(raw) || !str(raw.id)) return null;
   const container = raw as unknown as Container;
+  const bulk = bulkFromContainer(raw);
+  const id = str(raw.id);
+  const options = Array.isArray(raw.purchaseOptions)
+    ? raw.purchaseOptions.map((item, index) => migrateContainerOption(item, index, id)).filter((item): item is ContainerPurchaseOption => Boolean(item))
+    : containerOptionsFromBulk({ id, bulk }, suppliers);
   return {
     ...container,
     id: str(raw.id),
@@ -275,7 +297,8 @@ function migrateContainer(raw: unknown): Container | null {
     sizeLabel: str(raw.sizeLabel),
     approxFillG: num(raw.approxFillG),
     notes: str(raw.notes),
-    bulk: bulkFromContainer(raw),
+    bulk,
+    purchaseOptions: options,
     reorderThresholdUnits: num(raw.reorderThresholdUnits),
   };
 }
@@ -366,6 +389,26 @@ export function repairSameDayExpiry(ingredients: Ingredient[], lots: IngredientL
   );
 }
 
+/**
+ * An earlier supplier import had no idea about containers, so packaging rows became raw materials
+ * (for example "0.15 oz Twist-Up Lip Balm Tubes"). Drop those when nothing refers to them.
+ */
+function isPackagingInci(inci: string): boolean {
+  const text = inci.trim().toLowerCase();
+  return !text || text.startsWith("n/a");
+}
+
+export function withoutContainerLookalikes<
+  T extends { ingredients: Ingredient[]; containers: Container[]; formulas: Formula[]; ingredientLots: IngredientLot[] },
+>(state: T): T {
+  const containerNames = new Set(state.containers.map((item) => item.name.trim().toLowerCase()).filter(Boolean));
+  const used = new Set<string>();
+  for (const formula of state.formulas) for (const version of formula.versions) for (const line of version.ingredients) used.add(line.ingredientId);
+  for (const lot of state.ingredientLots) used.add(lot.ingredientId);
+  const ingredients = state.ingredients.filter((item) => !(containerNames.has(item.name.trim().toLowerCase()) && isPackagingInci(item.inciName) && !used.has(item.id)));
+  return ingredients.length === state.ingredients.length ? state : { ...state, ingredients };
+}
+
 function migrateContainerLot(raw: unknown): ContainerLot | null {
   if (!isRecord(raw) || !str(raw.id)) return null;
   const qtyOriginal = num(raw.qtyOriginal, num(raw.qtyRemaining));
@@ -440,14 +483,14 @@ export function migrateBundle(raw: LooseBundle, now = new Date().toISOString()):
   const settings = migrateSettings(raw.preferences, str(raw.dataUpdatedAt, now));
   const suppliers = readSuppliers(raw.suppliers);
   const ingredients = (raw.ingredients ?? []).map((item) => migrateIngredient(item, suppliers)).filter((item): item is Ingredient => Boolean(item));
-  return {
+  return withoutContainerLookalikes({
     schemaVersion: SCHEMA_VERSION,
     app: "BalmBench",
     exportedAt: str(raw.exportedAt, now),
     dataUpdatedAt: settings.dataUpdatedAt,
     suppliers,
     ingredients,
-    containers: (raw.containers ?? []).map(migrateContainer).filter((item): item is Container => Boolean(item)),
+    containers: (raw.containers ?? []).map((item) => migrateContainer(item, suppliers)).filter((item): item is Container => Boolean(item)),
     formulas: (raw.formulas ?? []).map(migrateFormula).filter((item): item is Formula => Boolean(item)),
     ingredientLots: repairSameDayExpiry(
       ingredients,
@@ -463,7 +506,7 @@ export function migrateBundle(raw: LooseBundle, now = new Date().toISOString()):
       waterInciName: settings.waterInciName,
       showCommonNames: settings.showCommonNames,
     },
-  };
+  });
 }
 
 export function migrateState(input: unknown, now = new Date().toISOString()): AppState {
@@ -487,11 +530,13 @@ export function migrateState(input: unknown, now = new Date().toISOString()): Ap
   const settings = migrateSettings(input.settings, now);
   const suppliers = readSuppliers(input.suppliers);
   const ingredients = input.ingredients.map((item) => migrateIngredient(item, suppliers)).filter((item): item is Ingredient => Boolean(item));
-  return {
+  return withoutContainerLookalikes({
     schemaVersion: SCHEMA_VERSION,
     suppliers,
     ingredients,
-    containers: Array.isArray(input.containers) ? input.containers.map(migrateContainer).filter((item): item is Container => Boolean(item)) : [],
+    containers: Array.isArray(input.containers)
+      ? input.containers.map((item) => migrateContainer(item, suppliers)).filter((item): item is Container => Boolean(item))
+      : [],
     formulas: Array.isArray(input.formulas) ? input.formulas.map(migrateFormula).filter((item): item is Formula => Boolean(item)) : [],
     ingredientLots: Array.isArray(input.ingredientLots)
       ? repairSameDayExpiry(ingredients, input.ingredientLots.map(migrateIngredientLot).filter((item): item is IngredientLot => Boolean(item)))
@@ -502,5 +547,5 @@ export function migrateState(input: unknown, now = new Date().toISOString()): Ap
     batches: Array.isArray(input.batches) ? (input.batches.filter(isRecord) as unknown as CompletedBatch[]) : [],
     caveats: Array.isArray(input.caveats) ? input.caveats.filter((item): item is string => typeof item === "string") : [],
     settings,
-  };
+  });
 }

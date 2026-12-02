@@ -1,13 +1,9 @@
 import { useMemo, useState } from "react";
 import {
-  containerOnHand,
   effectiveCostPerG,
   effectiveUnitCost,
-  nearestExpiry,
   packPhrase,
   primaryOption,
-  proratePaid,
-  recomputeBulk,
   unitCostFromPaid,
 } from "../domain/catalog";
 import { categoryLabel, daysUntil, formatDay, money, todayISO, uid } from "../domain/format";
@@ -15,15 +11,15 @@ import { UNKNOWN_SUPPLIER_ID, unknownSupplier } from "../domain/suppliers";
 import { defaultEntryUnit, densityGPerMl, displayToGrams, formatBench, formatMass, formatQuantity, gramsToDisplay, unitLabel, unitsFor } from "../domain/units";
 import { useStore } from "../state/Store";
 import { isExpiredOn } from "../domain/batch";
-import { comparePacks, stockStatus } from "../domain/stock";
+import { compareContainerPacks, comparePacks, containerStockStatus, stockStatus } from "../domain/stock";
 import { Badge } from "../ui/bits";
 import { LabelDialog } from "../ui/LabelDialog";
-import { blankReceiptForm, PackTable, ReceiveIngredientForm, StockBadges, unitPrice } from "../ui/StockParts";
-import { LoadBundledCatalogButton, SourcingImportButton } from "../ui/SourcingImport";
+import { blankReceiptForm, ContainerPackTable, PackTable, ReceiveIngredientForm, StockBadges, unitPrice } from "../ui/StockParts";
+import { CatalogUpdateBanner, LoadBundledCatalogButton, SourcingImportButton } from "../ui/SourcingImport";
 import { SuppliersDialog } from "../ui/SuppliersDialog";
 import type { InventorySegment } from "../ui/router";
 import { navigate } from "../ui/router";
-import type { BulkPrice, CompletedBatch, Container, Ingredient, MeasureUnit, Phase, PurchaseOption } from "../types";
+import type { BulkPrice, CompletedBatch, Container, ContainerPurchaseOption, Ingredient, MeasureUnit, Phase, PurchaseOption, Supplier } from "../types";
 
 const CATEGORIES = ["wax", "butter", "carrier_oil", "emulsifier", "preservative", "water", "antioxidant", "essential_oil", "hydrosol", "additive"];
 
@@ -45,6 +41,7 @@ export function InventoryView({ segment }: { segment: InventorySegment }) {
         </div>
         <p className="lede">On-hand stock, what it cost, and the next lot to expire.</p>
       </div>
+      <CatalogUpdateBanner />
       <div className="segment inventory-tabs" role="tablist">
         {segments.map((item) => (
           <button key={item.id} type="button" className="btn" aria-pressed={segment === item.id} onClick={() => navigate(`/inventory/${item.id}`)}>
@@ -255,122 +252,165 @@ function RawMaterials() {
 function ContainerStock() {
   const { state, mutate } = useStore();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [receiving, setReceiving] = useState(false);
-  const [containerId, setContainerId] = useState(state.containers[0]?.id ?? "");
-  const container = state.containers.find((item) => item.id === containerId);
-  const [form, setForm] = useState(() => blankContainerReceipt(container));
+  const [form, setForm] = useState<ContainerReceipt | null>(null);
+  const container = form ? state.containers.find((item) => item.id === form.containerId) : undefined;
+
+  function start(target: Container | undefined, optionId?: string) {
+    setForm(blankContainerReceipt(target, state.suppliers, optionId));
+  }
+
   return (
     <div className="stack">
-      <button className="btn primary" type="button" onClick={() => setReceiving((value) => !value)}>
+      <button className="btn primary" type="button" onClick={() => (form ? setForm(null) : start(state.containers.find((item) => item.id === openId) ?? state.containers[0]))}>
         Receive stock
       </button>
-      {receiving ? (
+      {form ? (
         <form
-          className="card fields cols-2"
+          className="card stack"
+          data-testid="container-receive-form"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!containerId || form.qty <= 0 || !form.lotCode.trim()) return;
+            if (!form.containerId || form.qty <= 0 || !form.lotCode.trim()) return;
             mutate((current) => ({
               ...current,
               containerLots: [
                 {
                   id: uid("clot"),
-                  containerId,
+                  containerId: form.containerId,
                   lotCode: form.lotCode.trim(),
-                  supplier: form.supplier,
+                  supplier: form.supplier.trim(),
                   qtyRemaining: form.qty,
                   qtyOriginal: form.qty,
                   paidUsd: form.paid,
                   unitCostUsd: unitCostFromPaid(form.paid, form.qty),
                   purchaseDate: form.purchase,
-                  expirationDate: form.expiration,
+                  expirationDate: "",
                   notes: "",
                 },
                 ...current.containerLots,
               ],
             }));
-            setReceiving(false);
+            setForm(null);
           }}
         >
-          <label className="field">
-            <span>Container</span>
-            <select
-              value={containerId}
-              onChange={(event) => {
-                setContainerId(event.target.value);
-                setForm(blankContainerReceipt(state.containers.find((item) => item.id === event.target.value)));
-              }}
-            >
-              {state.containers.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Lot code</span>
-            <input value={form.lotCode} onChange={(event) => setForm({ ...form, lotCode: event.target.value })} />
-          </label>
-          <label className="field">
-            <span>Units</span>
-            <input
-              type="number"
-              min={0}
-              value={form.qty}
-              onChange={(event) => {
-                const qty = Number(event.target.value) || 0;
-                const paid = form.paidTouched || !container ? form.paid : proratePaid(qty, container.bulk.packQty, container.bulk.priceUsd);
-                setForm({ ...form, qty, paid });
-              }}
-            />
-          </label>
-          <label className="field">
-            <span>Amount paid</span>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              value={form.paid}
-              onChange={(event) => setForm({ ...form, paid: Number(event.target.value) || 0, paidTouched: true })}
-            />
-          </label>
-          <label className="field">
-            <span>Supplier</span>
-            <input value={form.supplier} onChange={(event) => setForm({ ...form, supplier: event.target.value })} />
-          </label>
-          <label className="field">
-            <span>Purchased</span>
-            <input type="date" value={form.purchase} onChange={(event) => setForm({ ...form, purchase: event.target.value })} />
-          </label>
-          <button className="btn primary" type="submit">
-            Save lot
-          </button>
+          <h3>Receive containers</h3>
+          <div className="fields cols-2">
+            <label className="field">
+              <span>Container</span>
+              <select value={form.containerId} onChange={(event) => start(state.containers.find((item) => item.id === event.target.value))}>
+                {state.containers.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Pack received</span>
+              <select
+                value={form.optionId}
+                onChange={(event) => setForm(withContainerPack({ ...form, paidTouched: false }, container, state.suppliers, event.target.value, form.packs))}
+              >
+                {(container ? compareContainerPacks(container, state.suppliers) : []).map((choice) => (
+                  <option key={choice.option.id} value={choice.option.id}>
+                    {choice.supplierName} · {choice.option.packQty} per pack · {money(choice.option.priceUSD)}
+                    {choice.best ? " · best value" : ""}
+                  </option>
+                ))}
+                <option value="">Other amount</option>
+              </select>
+            </label>
+            {form.optionId ? (
+              <label className="field">
+                <span>How many packs</span>
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={form.packs}
+                  onChange={(event) => setForm(withContainerPack(form, container, state.suppliers, form.optionId, Number(event.target.value)))}
+                />
+              </label>
+            ) : null}
+            <label className="field">
+              <span>Units received</span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={form.qty}
+                onChange={(event) => setForm({ ...form, qty: Math.max(0, Math.floor(Number(event.target.value) || 0)), optionId: "" })}
+              />
+            </label>
+            <label className="field">
+              <span>Amount paid (USD)</span>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={form.paid}
+                onChange={(event) => setForm({ ...form, paid: Number(event.target.value) || 0, paidTouched: true })}
+              />
+              <small>{form.qty > 0 && form.paid > 0 ? `${money(form.paid / form.qty, 3)} each` : "List price is filled in; change it to what you actually paid."}</small>
+            </label>
+            <label className="field">
+              <span>Supplier</span>
+              <input list="receive-container-suppliers" value={form.supplier} onChange={(event) => setForm({ ...form, supplier: event.target.value })} />
+              <datalist id="receive-container-suppliers">
+                {state.suppliers.map((supplier) => (
+                  <option key={supplier.id} value={supplier.name} />
+                ))}
+              </datalist>
+            </label>
+            <label className="field">
+              <span>Lot or order number</span>
+              <input value={form.lotCode} onChange={(event) => setForm({ ...form, lotCode: event.target.value })} required />
+            </label>
+            <label className="field">
+              <span>Purchased</span>
+              <input type="date" value={form.purchase} onChange={(event) => setForm({ ...form, purchase: event.target.value })} />
+            </label>
+          </div>
+          <div className="cluster">
+            <button className="btn primary" type="submit" disabled={!(form.qty > 0) || !form.lotCode.trim()}>
+              Save lot{form.qty > 0 ? ` · ${form.qty} units` : ""}
+            </button>
+            <button className="btn ghost" type="button" onClick={() => setForm(null)}>
+              Cancel
+            </button>
+          </div>
         </form>
       ) : null}
       <div className="inv-list">
         {state.containers.map((item) => {
           const lots = state.containerLots.filter((lot) => lot.containerId === item.id);
-          const onHand = containerOnHand(lots, item.id);
-          const cost = effectiveUnitCost(item);
-          const expiry = nearestExpiry(lots.map((lot) => ({ qty: lot.qtyRemaining, expirationDate: lot.expirationDate })));
-          const low = item.reorderThresholdUnits > 0 && onHand <= item.reorderThresholdUnits;
+          const status = containerStockStatus(item, state.containerLots);
+          const best = compareContainerPacks(item, state.suppliers)[0];
           const open = openId === item.id;
           return (
             <div key={item.id} className="inv-block">
               <button type="button" className="inv-row" aria-expanded={open} onClick={() => setOpenId(open ? null : item.id)}>
                 <span className="inv-name">{item.name}</span>
-                <span className="inv-qty">{onHand}</span>
+                <span className="inv-qty">{status.onHand}</span>
                 <span className="inv-meta">
-                  {money(cost ?? 0)} each · {expiry ? formatDay(expiry) : "No expiry"}
-                  {low ? " · Low" : ""}
+                  {status.level === "out" ? <Badge tone="clay">Out</Badge> : null}
+                  {status.level === "low" ? <Badge tone="amber">Low</Badge> : null}
+                  {status.minUnits > 0 ? ` min ${status.minUnits} · ` : " "}
+                  {best && best.unitCost != null ? `best ${money(best.unitCost, 3)} each at ${best.supplierName}` : "No pack prices"}
                 </span>
               </button>
               {open ? (
                 <div className="inv-detail">
-                  <p className="muted">
-                    Fill {formatMass(item.approxFillG, state.settings.unitSystem)} · {item.bulk.packLabel || "No pack"} · {money(item.bulk.priceUsd)}
-                  </p>
+                  <p className="muted">Fill {formatMass(item.approxFillG, state.settings.unitSystem)} · {status.onHand} on hand</p>
+                  <h4>Pack sizes and prices</h4>
+                  <ContainerPackTable
+                    container={item}
+                    suppliers={state.suppliers}
+                    onReceive={(choice) => {
+                      start(item, choice.option.id);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  />
                   <label className="field">
                     <span>Reorder at (units)</span>
                     <input
@@ -386,20 +426,26 @@ function ContainerStock() {
                       }}
                     />
                   </label>
+                  <h4>Lots on hand</h4>
                   {lots.map((lot) => (
                     <div key={lot.id} className="split">
                       <span>
                         {lot.lotCode} · {lot.qtyRemaining} left · paid {money(lot.paidUsd)}
+                        {lot.supplier ? ` · ${lot.supplier}` : ""}
                       </span>
                       <button
                         className="btn ghost"
                         type="button"
-                        onClick={() => mutate((current) => ({ ...current, containerLots: current.containerLots.filter((row) => row.id !== lot.id) }))}
+                        onClick={() => {
+                          if (!window.confirm("Delete this lot?")) return;
+                          mutate((current) => ({ ...current, containerLots: current.containerLots.filter((row) => row.id !== lot.id) }));
+                        }}
                       >
                         Delete
                       </button>
                     </div>
                   ))}
+                  {!lots.length ? <p className="muted">Nothing received yet.</p> : null}
                 </div>
               ) : null}
             </div>
@@ -518,7 +564,7 @@ function Catalog() {
     const suppliers = item.purchaseOptions.map((option) => state.suppliers.find((supplier) => supplier.id === option.supplierId)?.name ?? "").join(" ");
     return !needle || `${item.name} ${item.inciName} ${item.category} ${item.notes} ${suppliers}`.toLowerCase().includes(needle);
   });
-  const containers = state.containers.filter((item) => !needle || `${item.name} ${item.type} ${item.notes} ${item.bulk.supplier}`.toLowerCase().includes(needle));
+  const containers = state.containers.filter((item) => !needle || `${item.name} ${item.type} ${item.notes} ${item.purchaseOptions.map((option) => state.suppliers.find((supplier) => supplier.id === option.supplierId)?.name ?? "").join(" ")}`.toLowerCase().includes(needle));
 
   return (
     <div className="stack">
@@ -578,9 +624,9 @@ function Catalog() {
             <div key={item.id} className="inv-block">
               <button type="button" className="inv-row" aria-expanded={open} onClick={() => setOpenId(open ? null : item.id)}>
                 <span className="inv-name">{item.name || "New container"}</span>
-                <span className="inv-qty">{money(cost ?? 0)} ea</span>
+                <span className="inv-qty">{cost == null ? "—" : `${money(cost, 3)} ea`}</span>
                 <span className="inv-meta">
-                  {item.bulk.packLabel || "No bulk pack"} · fill {formatMass(item.approxFillG, system)}
+                  {item.purchaseOptions.length} pack {item.purchaseOptions.length === 1 ? "size" : "sizes"} · fill {formatMass(item.approxFillG, system)}
                 </span>
               </button>
               {open ? <ContainerEditor container={item} system={system} /> : null}
@@ -683,21 +729,78 @@ function ContainerEditor({ container, system }: { container: Container; system: 
           value={roundInput(gramsToDisplay(container.approxFillG, system === "imperial" ? "oz" : "g"))}
           onChange={(value) => patch({ ...container, approxFillG: displayToGrams(value, system === "imperial" ? "oz" : "g") })}
         />
-        <Text label="Supplier" value={container.bulk.supplier} onChange={(supplier) => patch({ ...container, bulk: { ...container.bulk, supplier } })} />
-        <Num
-          label="Pack quantity"
-          value={container.bulk.entryAmount}
-          onChange={(entryAmount) => patch({ ...container, bulk: recomputeBulk({ ...container.bulk, entryAmount }, "count") })}
-        />
-        <Num
-          label="Pack price"
-          value={container.bulk.priceUsd}
-          onChange={(priceUsd) => patch({ ...container, bulk: { ...container.bulk, priceUsd } })}
-        />
-        <Text label="Pack label" value={container.bulk.packLabel} onChange={(packLabel) => patch({ ...container, bulk: { ...container.bulk, packLabel } })} />
-        <Text label="Supplier URL" value={container.bulk.url} onChange={(url) => patch({ ...container, bulk: { ...container.bulk, url } })} />
       </div>
-      <p className="muted">{money(effectiveUnitCost(container) ?? 0)} each from this pack.</p>
+      <ContainerPurchaseOptions container={container} />
+      <p className="muted">
+        {effectiveUnitCost(container) == null ? "Add a pack with a count and price." : `${money(effectiveUnitCost(container) ?? 0, 3)} each from the cheapest pack.`}
+      </p>
+    </div>
+  );
+}
+
+function ContainerPurchaseOptions({ container }: { container: Container }) {
+  const { state, mutate } = useStore();
+  function commit(purchaseOptions: ContainerPurchaseOption[], suppliers = state.suppliers) {
+    mutate((current) => ({
+      ...current,
+      suppliers,
+      containers: current.containers.map((item) => (item.id === container.id ? { ...item, purchaseOptions } : item)),
+    }));
+  }
+  function update(optionId: string, patch: Partial<ContainerPurchaseOption>) {
+    commit(container.purchaseOptions.map((option) => (option.id === optionId ? { ...option, ...patch } : option)));
+  }
+  return (
+    <div className="pack-list" data-testid="container-purchase-options">
+      {container.purchaseOptions.map((option) => (
+        <div key={option.id} className="pack-row">
+          <div className="pack-grid">
+            <label className="field span-2">
+              <span>Supplier</span>
+              <select value={option.supplierId} onChange={(event) => update(option.id, { supplierId: event.target.value })}>
+                {state.suppliers.map((supplier) => (
+                  <option key={supplier.id} value={supplier.id}>
+                    {supplier.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Num label="Per pack" value={option.packQty} onChange={(packQty) => update(option.id, { packQty: Math.max(0, Math.round(packQty)) })} />
+            <Num label="Price USD" value={option.priceUSD} onChange={(priceUSD) => update(option.id, { priceUSD })} />
+            <label className="field">
+              <span>Checked</span>
+              <input type="date" value={option.checkedDate} onChange={(event) => update(option.id, { checkedDate: event.target.value })} />
+            </label>
+            <label className="field span-2">
+              <span>Notes (color, stock #)</span>
+              <input value={option.notes} onChange={(event) => update(option.id, { notes: event.target.value })} />
+            </label>
+            <label className="field span-2">
+              <span>URL</span>
+              <input value={option.url} onChange={(event) => update(option.id, { url: event.target.value })} />
+            </label>
+          </div>
+          <button className="btn ghost" type="button" onClick={() => commit(container.purchaseOptions.filter((item) => item.id !== option.id))}>
+            Delete pack
+          </button>
+        </div>
+      ))}
+      <button
+        className="btn"
+        type="button"
+        onClick={() => {
+          const suppliers = state.suppliers.length ? state.suppliers : [unknownSupplier()];
+          commit(
+            [
+              ...container.purchaseOptions,
+              { id: uid("cpack"), supplierId: suppliers[0]?.id ?? UNKNOWN_SUPPLIER_ID, packQty: 0, priceUSD: 0, url: "", checkedDate: todayISO(), notes: "" },
+            ],
+            suppliers,
+          );
+        }}
+      >
+        Add pack
+      </button>
     </div>
   );
 }
@@ -834,16 +937,46 @@ function Num({ label, value, onChange }: { label: string; value: number; onChang
   );
 }
 
-function blankContainerReceipt(container?: Container) {
+interface ContainerReceipt {
+  containerId: string;
+  optionId: string;
+  packs: number;
+  qty: number;
+  paid: number;
+  paidTouched: boolean;
+  supplier: string;
+  lotCode: string;
+  purchase: string;
+}
+
+function withContainerPack(form: ContainerReceipt, container: Container | undefined, suppliers: Supplier[], optionId: string, packs: number): ContainerReceipt {
+  const option = container?.purchaseOptions.find((item) => item.id === optionId);
+  if (!option) return { ...form, optionId: "" };
+  const count = Math.max(1, Math.floor(packs) || 1);
   return {
-    lotCode: "",
-    supplier: container?.bulk.supplier ?? "",
+    ...form,
+    optionId,
+    packs: count,
+    qty: option.packQty * count,
+    paid: form.paidTouched ? form.paid : Math.round(option.priceUSD * count * 100) / 100,
+    supplier: suppliers.find((item) => item.id === option.supplierId)?.name ?? form.supplier,
+  };
+}
+
+function blankContainerReceipt(container: Container | undefined, suppliers: Supplier[], optionId?: string): ContainerReceipt {
+  const base: ContainerReceipt = {
+    containerId: container?.id ?? "",
+    optionId: "",
+    packs: 1,
     qty: 0,
     paid: 0,
     paidTouched: false,
+    supplier: "",
+    lotCode: "",
     purchase: todayISO(),
-    expiration: "",
   };
+  const pick = optionId ?? (container ? compareContainerPacks(container, suppliers)[0]?.option.id : undefined);
+  return pick ? withContainerPack(base, container, suppliers, pick, 1) : base;
 }
 
 function emptyBulk(): BulkPrice {
@@ -879,6 +1012,7 @@ function emptyContainer(): Container {
     approxFillG: 0,
     notes: "",
     bulk: { ...emptyBulk(), entryAmount: 0 },
+    purchaseOptions: [],
     reorderThresholdUnits: 0,
   };
 }

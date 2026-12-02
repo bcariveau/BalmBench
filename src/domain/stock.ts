@@ -1,8 +1,8 @@
-import type { Ingredient, IngredientLot, PurchaseOption, Supplier } from "../types";
+import type { Container, ContainerLot, ContainerPurchaseOption, Ingredient, IngredientLot, PurchaseOption, Supplier } from "../types";
 import { isExpiredOn } from "./batch";
-import { minStockGrams, optionGrams } from "./catalog";
+import { containerOptionUnitCost, minStockGrams, optionGrams } from "./catalog";
 import { daysUntil, todayISO } from "./format";
-import { choosePacks, offersFromOptions, type PackSolution } from "./reorder";
+import { choosePacks, offersFromContainerOptions, offersFromOptions, type PackOffer, type PackSolution } from "./reorder";
 import { quoteShipping } from "./suppliers";
 import { densityGPerMl } from "./units";
 
@@ -142,15 +142,9 @@ export interface SupplierAlternative {
   standaloneTotal: number | null;
 }
 
-/** The best pack mix at each supplier for one need, cheapest product cost first. */
-export function supplierAlternatives(
-  ingredient: Pick<Ingredient, "purchaseOptions" | "category">,
-  suppliers: Supplier[],
-  requiredG: number,
-  consumableG: number | null,
-): SupplierAlternative[] {
+/** The best pack mix at each supplier for one need, cheapest product cost first. Works on ingredient or container offers. */
+export function supplierAlternatives(offers: PackOffer[], suppliers: Supplier[], requiredG: number, consumableG: number | null): SupplierAlternative[] {
   if (!(requiredG > 0.0005)) return [];
-  const offers = offersFromOptions(ingredient.purchaseOptions, densityGPerMl(ingredient.category) ?? 1);
   const ids = [...new Set(offers.map((offer) => offer.supplierId))];
   const rows: SupplierAlternative[] = [];
   for (const supplierId of ids) {
@@ -171,4 +165,72 @@ export function supplierAlternatives(
     });
   }
   return rows.sort((a, b) => a.solution.priceUSD - b.solution.priceUSD || a.supplierName.localeCompare(b.supplierName));
+}
+
+/** Offers for any reorder material, from its key. */
+export function offersForMaterial(
+  material: { kind: "ingredient" | "container"; itemId: string },
+  ingredients: Ingredient[],
+  containers: Container[],
+): PackOffer[] {
+  if (material.kind === "container") {
+    const container = containers.find((item) => item.id === material.itemId);
+    return container ? offersFromContainerOptions(container.purchaseOptions ?? []) : [];
+  }
+  const ingredient = ingredients.find((item) => item.id === material.itemId);
+  return ingredient ? offersFromOptions(ingredient.purchaseOptions, densityGPerMl(ingredient.category) ?? 1) : [];
+}
+
+export interface ContainerStockStatus {
+  onHand: number;
+  minUnits: number;
+  level: StockLevel;
+}
+
+export function containerStockStatus(container: Pick<Container, "id" | "reorderThresholdUnits">, lots: ContainerLot[]): ContainerStockStatus {
+  const onHand = lots.filter((lot) => lot.containerId === container.id).reduce((sum, lot) => sum + Math.max(0, lot.qtyRemaining), 0);
+  const minUnits = Math.max(0, container.reorderThresholdUnits || 0);
+  return { onHand, minUnits, level: onHand <= 0 ? "out" : minUnits > 0 && onHand <= minUnits ? "low" : "ok" };
+}
+
+export interface ContainerPackChoice {
+  option: ContainerPurchaseOption;
+  supplierName: string;
+  unitCost: number | null;
+  best: boolean;
+  overBestPct: number | null;
+  shippingNote: string;
+}
+
+/** Every pack of a container from every supplier, cheapest per container first. */
+export function compareContainerPacks(container: Pick<Container, "purchaseOptions">, suppliers: Supplier[]): ContainerPackChoice[] {
+  const rows: ContainerPackChoice[] = (container.purchaseOptions ?? []).map((option) => {
+    const supplier = suppliers.find((item) => item.id === option.supplierId);
+    return {
+      option,
+      supplierName: supplier?.name ?? (option.supplierId || "Unknown supplier"),
+      unitCost: containerOptionUnitCost(option),
+      best: false,
+      overBestPct: null,
+      shippingNote: shippingNote(supplier),
+    };
+  });
+  const priced = rows.filter((row) => row.unitCost != null);
+  const bestCost = priced.length ? Math.min(...priced.map((row) => row.unitCost as number)) : null;
+  let marked = false;
+  for (const row of rows) {
+    if (row.unitCost == null || bestCost == null) continue;
+    if (!marked && Math.abs(row.unitCost - bestCost) < 1e-12) {
+      row.best = true;
+      marked = true;
+    } else if (bestCost > 0) {
+      row.overBestPct = ((row.unitCost - bestCost) / bestCost) * 100;
+    }
+  }
+  return rows.sort((a, b) => {
+    if (a.unitCost == null && b.unitCost == null) return a.supplierName.localeCompare(b.supplierName);
+    if (a.unitCost == null) return 1;
+    if (b.unitCost == null) return -1;
+    return a.unitCost - b.unitCost || a.option.packQty - b.option.packQty;
+  });
 }

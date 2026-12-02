@@ -1,7 +1,8 @@
 import packSizes from "../data/pack-sizes.json";
 import type { AppState } from "../types";
 import { createSeedState, defaultSettings } from "./seed";
-import { applySourcingImport, parseSourcingFile, type SourcingFile } from "./sourcingImport";
+import { containerOptionsFromBulk } from "./catalog";
+import { applySourcingImport, parseSourcingFile, previewSourcingImport, type SourcingFile } from "./sourcingImport";
 
 const sampleSourcingFixture: SourcingFile = {
   gaps: [],
@@ -100,10 +101,12 @@ describe("sourcing import", () => {
 
     const updated = next.ingredients.find((item) => item.id === "beeswax-yellow");
     expect(updated?.shelfLifeMonths).toBe(24);
-    expect(updated?.purchaseOptions).toHaveLength(1);
-    expect(updated?.purchaseOptions[0].supplierId).toBe("bramble");
-    expect(updated?.purchaseOptions[0].sizeUnit).toBe("lb");
-    expect(updated?.purchaseOptions[0].priceUSD).toBe(12.5);
+    // The file only covers "bramble", so packs from every other supplier stay; bramble's pack is added.
+    const fromFile = updated?.purchaseOptions.filter((option) => option.supplierId === "bramble") ?? [];
+    expect(fromFile).toHaveLength(1);
+    expect(fromFile[0].sizeUnit).toBe("lb");
+    expect(fromFile[0].priceUSD).toBe(12.5);
+    expect(updated?.purchaseOptions.length).toBe((beeswax?.purchaseOptions.length ?? 0) + 1);
 
     const created = next.ingredients.find((item) => item.name === "Meadowfoam oil");
     expect(created?.inciName).toBe("Limnanthes Alba Seed Oil");
@@ -135,11 +138,11 @@ describe("sourcing import", () => {
     const { state: next, preview } = applySourcingImport(state, parsed.file);
     expect(preview.materialsUpdated).toBe(1);
     expect(preview.materialsCreated).toBe(0);
-    expect(next.ingredients.find((item) => item.id === "castor-oil")?.purchaseOptions[0].priceUSD).toBe(9);
+    expect(next.ingredients.find((item) => item.id === "castor-oil")?.purchaseOptions.find((option) => option.supplierId === "shop")?.priceUSD).toBe(9);
     expect(next.ingredients.find((item) => item.id === "castor-oil")?.inciName).not.toBe("Something Else");
   });
 
-  it("imports the bundled pack catalog as 5 suppliers, 23 materials, and 249 packs", () => {
+  it("imports the bundled pack catalog: 18 raw materials, and packaging goes to matching containers", () => {
     const parsed = parseSourcingFile(packSizes);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -157,9 +160,11 @@ describe("sourcing import", () => {
     };
     const { state, preview } = applySourcingImport(bench, parsed.file);
     expect(state.suppliers).toHaveLength(5);
-    expect(state.ingredients).toHaveLength(23);
-    expect(preview.materialsCreated).toBe(23);
-    expect(state.ingredients.reduce((sum, item) => sum + item.purchaseOptions.length, 0)).toBe(249);
+    expect(state.ingredients).toHaveLength(18);
+    expect(preview.materialsCreated).toBe(18);
+    // Five packaging rows have no container on this empty bench, so they are reported, never turned into raw materials.
+    expect(preview.unmatched.filter((row) => row.reason.startsWith("No container"))).toHaveLength(5);
+    expect(state.ingredients.reduce((sum, item) => sum + item.purchaseOptions.length, 0)).toBe(228);
     expect(preview.gaps.length).toBeGreaterThan(0);
     const wsp = state.suppliers.find((item) => item.id === "wholesale-supplies-plus");
     expect(wsp?.flatShippingUSD).toBe(8.95);
@@ -174,5 +179,48 @@ describe("sourcing import", () => {
     const seeded = createSeedState("2026-12-02T00:00:00.000Z");
     expect(seeded.ingredients.find((item) => item.id === "beeswax-yellow")?.purchaseOptions.length).toBeGreaterThan(1);
     expect(seeded.suppliers.some((item) => item.id === "sks-bottle")).toBe(true);
+    expect(seeded.ingredients.some((item) => item.name.includes("Lip Balm Tubes"))).toBe(false);
+    const tubes = seeded.containers.find((item) => item.id === "tube-lip-015oz");
+    expect(tubes?.purchaseOptions.length).toBe(13);
+    expect(new Set(tubes?.purchaseOptions.map((option) => option.supplierId))).toEqual(new Set(["sks-bottle", "bramble-berry", "wholesale-supplies-plus"]));
+    expect(seeded.containers.every((item) => item.purchaseOptions.length > 0)).toBe(true);
+  });
+});
+
+describe("bundled catalog update on an older bench", () => {
+  it("adds every size once, maps old supplier ids, and has nothing left to offer afterwards", () => {
+    const parsed = parseSourcingFile(packSizes);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const seed = createSeedState("2026-11-24T00:00:00.000Z");
+    // What a v2 bench looks like after migration: one pack per material, and the container's single bulk price.
+    const old: AppState = {
+      ...seed,
+      suppliers: [],
+      ingredients: seed.ingredients.map((item) => ({ ...item, purchaseOptions: item.purchaseOptions.slice(0, 1).map((option) => ({ ...option, checkedDate: "2026-11-23" })) })),
+      containers: seed.containers.map((item) => ({ ...item, purchaseOptions: containerOptionsFromBulk(item, []) })),
+    };
+    expect(old.containers.find((item) => item.id === "tube-lip-015oz")?.purchaseOptions[0].supplierId).toBe("sks-bottle-packaging");
+    const first = previewSourcingImport(old, parsed.file);
+    expect(first.packsAdded).toBeGreaterThan(200);
+    const updated = applySourcingImport(old, parsed.file).state;
+    const tubes = updated.containers.find((item) => item.id === "tube-lip-015oz");
+    expect(tubes?.purchaseOptions.some((option) => option.supplierId === "sks-bottle-packaging")).toBe(false);
+    expect(tubes?.purchaseOptions).toHaveLength(13);
+    expect(updated.ingredients.find((item) => item.id === "beeswax-yellow")?.purchaseOptions).toHaveLength(13);
+    const again = previewSourcingImport(updated, parsed.file);
+    expect(again.packsAdded + again.packsRepriced).toBe(0);
+  });
+
+  it("keeps a pack the owner added after the catalog was checked", () => {
+    const parsed = parseSourcingFile(packSizes);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const seed = createSeedState("2026-12-02T00:00:00.000Z");
+    const mine = { id: "mine", supplierId: "bramble-berry", sizeValue: 10, sizeUnit: "lb" as const, priceUSD: 99, url: "", checkedDate: "2026-12-10" };
+    const bench: AppState = {
+      ...seed,
+      ingredients: seed.ingredients.map((item) => (item.id === "beeswax-yellow" ? { ...item, purchaseOptions: [...item.purchaseOptions, mine] } : item)),
+    };
+    const next = applySourcingImport(bench, parsed.file).state;
+    expect(next.ingredients.find((item) => item.id === "beeswax-yellow")?.purchaseOptions.some((option) => option.id === "mine")).toBe(true);
   });
 });
