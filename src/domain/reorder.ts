@@ -1,6 +1,7 @@
 import type { Container, Formula, Ingredient, IngredientLot, MeasureUnit, PurchaseOption, Supplier } from "../types";
-import { ingredientOnHand, minStockGrams, optionGrams, packPhrase } from "./catalog";
-import { round } from "./format";
+import { isExpiredOn } from "./batch";
+import { minStockGrams, optionGrams, packPhrase } from "./catalog";
+import { round, todayISO } from "./format";
 import { latestVersion } from "./versions";
 import { scaleFormula } from "./scale";
 import { quoteShipping, type ShippingQuote } from "./suppliers";
@@ -300,7 +301,9 @@ export interface MaterialRecommendation {
   ingredientName: string;
   plannedDemandG: number;
   minStockG: number;
+  /** Unexpired stock only. Expired grams cannot be used, so they never reduce what to buy. */
   onHandG: number;
+  expiredG: number;
   requiredG: number;
   purchasedG: number;
   usableG: number;
@@ -572,7 +575,9 @@ export function planReorder(input: {
   ingredientLots: IngredientLot[];
   plans: PlannedBatch[];
   horizonMonths?: number;
+  today?: string;
 }): ReorderPlan {
+  const today = input.today ?? todayISO();
   const horizonMonths = input.horizonMonths == null ? 3 : input.horizonMonths;
   const demand = demandByIngredient(input.formulas, input.containers, input.plans);
   const materials: MaterialRecommendation[] = [];
@@ -583,7 +588,13 @@ export function planReorder(input: {
   for (const ingredient of input.ingredients) {
     const plannedDemandG = demand.get(ingredient.id) ?? 0;
     const minStockG = minStockGrams(ingredient);
-    const onHandG = ingredientOnHand(input.ingredientLots, ingredient.id);
+    let onHandG = 0;
+    let expiredG = 0;
+    for (const lot of input.ingredientLots) {
+      if (lot.ingredientId !== ingredient.id || !(lot.qtyRemainingG > 0)) continue;
+      if (isExpiredOn(lot.expirationDate, today)) expiredG += lot.qtyRemainingG;
+      else onHandG += lot.qtyRemainingG;
+    }
     const requiredG = requiredPurchaseGrams(plannedDemandG, minStockG, onHandG);
     if (requiredG <= 0.0005 && plannedDemandG <= 0.0005) continue;
     const offers = offersFromOptions(ingredient.purchaseOptions, densityGPerMl(ingredient.category) ?? 1);
@@ -608,6 +619,7 @@ export function planReorder(input: {
       plannedDemandG,
       minStockG,
       onHandG,
+      expiredG,
       requiredG,
       purchasedG: chosen?.purchasedG ?? 0,
       usableG: chosen?.usableG ?? 0,

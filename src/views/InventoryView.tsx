@@ -1,23 +1,24 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   containerOnHand,
   effectiveCostPerG,
   effectiveUnitCost,
-  ingredientOnHand,
-  minStockGrams,
   nearestExpiry,
-  optionGrams,
   packPhrase,
   primaryOption,
   proratePaid,
   recomputeBulk,
   unitCostFromPaid,
 } from "../domain/catalog";
-import { addMonths, categoryLabel, daysUntil, formatDay, money, todayISO, uid } from "../domain/format";
+import { categoryLabel, daysUntil, formatDay, money, todayISO, uid } from "../domain/format";
 import { UNKNOWN_SUPPLIER_ID, unknownSupplier } from "../domain/suppliers";
-import { defaultEntryUnit, densityGPerMl, displayToGrams, formatMass, formatQuantity, gramsToDisplay, isLiquidCategory, unitLabel, unitsFor } from "../domain/units";
+import { defaultEntryUnit, densityGPerMl, displayToGrams, formatBench, formatMass, formatQuantity, gramsToDisplay, unitLabel, unitsFor } from "../domain/units";
 import { useStore } from "../state/Store";
+import { isExpiredOn } from "../domain/batch";
+import { comparePacks, stockStatus } from "../domain/stock";
+import { Badge } from "../ui/bits";
 import { LabelDialog } from "../ui/LabelDialog";
+import { blankReceiptForm, PackTable, ReceiveIngredientForm, StockBadges, unitPrice } from "../ui/StockParts";
 import { LoadBundledCatalogButton, SourcingImportButton } from "../ui/SourcingImport";
 import { SuppliersDialog } from "../ui/SuppliersDialog";
 import type { InventorySegment } from "../ui/router";
@@ -63,227 +64,184 @@ function RawMaterials() {
   const { state, mutate } = useStore();
   const system = state.settings.unitSystem;
   const [openId, setOpenId] = useState<string | null>(null);
-  const [receiving, setReceiving] = useState(false);
-  const [ingredientId, setIngredientId] = useState(state.ingredients[0]?.id ?? "");
-  const ingredient = state.ingredients.find((item) => item.id === ingredientId);
-  const [form, setForm] = useState(() => blankReceipt(ingredient, system, state.suppliers));
+  const [receipt, setReceipt] = useState<ReturnType<typeof blankReceiptForm> | null>(null);
+  const [filter, setFilter] = useState<"all" | "attention">("all");
+  const [query, setQuery] = useState("");
+  const today = todayISO();
+  const rows = useMemo(
+    () =>
+      state.ingredients.map((item) => ({
+        item,
+        status: stockStatus(item, state.ingredientLots, today),
+        best: comparePacks(item, state.suppliers)[0] ?? null,
+      })),
+    [state.ingredients, state.ingredientLots, state.suppliers, today],
+  );
+  const counts = {
+    out: rows.filter((row) => row.status.level === "out").length,
+    low: rows.filter((row) => row.status.level === "low").length,
+    expired: rows.filter((row) => row.status.expiredG > 0.0005).length,
+    soon: rows.filter((row) => row.status.expiringSoonG > 0.0005).length,
+  };
+  const needle = query.trim().toLowerCase();
+  const visible = rows.filter(
+    (row) => (filter === "all" || row.status.attention) && (!needle || `${row.item.name} ${row.item.inciName}`.toLowerCase().includes(needle)),
+  );
+
+  function startReceipt(ingredient: Ingredient | undefined, optionId?: string) {
+    setReceipt(blankReceiptForm(ingredient, system, state.suppliers, optionId));
+  }
 
   return (
     <div className="stack">
-      <button
-        className="btn primary"
-        type="button"
-        onClick={() => {
-          setReceiving((value) => !value);
-          setForm(blankReceipt(ingredient, system, state.suppliers));
-        }}
-      >
-        Receive stock
-      </button>
-      {receiving ? (
-        <form
-          className="card fields cols-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!ingredient || form.qty <= 0 || !form.lotCode.trim()) return;
-            const density = densityGPerMl(ingredient.category) ?? 1;
-            const grams = displayToGrams(form.qty, form.unit, density);
-            const paidUsd = form.paid;
-            mutate((current) => ({
-              ...current,
-              ingredientLots: [
-                {
-                  id: uid("lot"),
-                  ingredientId,
-                  lotCode: form.lotCode.trim(),
-                  supplier: form.supplier,
-                  qtyRemainingG: grams,
-                  qtyOriginalG: grams,
-                  paidUsd,
-                  unitCostPerG: unitCostFromPaid(paidUsd, grams),
-                  purchaseDate: form.purchase,
-                  expirationDate: form.expiration || (ingredient.shelfLifeMonths != null ? addMonths(form.purchase, ingredient.shelfLifeMonths) : ""),
-                  notes: form.notes,
-                },
-                ...current.ingredientLots,
-              ],
-            }));
-            setReceiving(false);
-          }}
-        >
-          <label className="field">
-            <span>Ingredient</span>
-            <select
-              value={ingredientId}
-              onChange={(event) => {
-                const next = state.ingredients.find((item) => item.id === event.target.value);
-                setIngredientId(event.target.value);
-                setForm(blankReceipt(next, system, state.suppliers));
-              }}
-            >
-              {state.ingredients.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Lot code</span>
-            <input value={form.lotCode} onChange={(event) => setForm({ ...form, lotCode: event.target.value })} required />
-          </label>
-          <label className="field">
-            <span>Quantity ({unitLabel(form.unit)})</span>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              value={form.qty}
-              onChange={(event) => {
-                const qty = Number(event.target.value) || 0;
-                const grams = ingredient ? displayToGrams(qty, form.unit, densityGPerMl(ingredient.category) ?? 1) : 0;
-                const pack = ingredient ? primaryOption(ingredient) : null;
-                const paid = form.paidTouched || !ingredient || !pack ? form.paid : proratePaid(grams, optionGrams(pack, densityGPerMl(ingredient.category) ?? 1), pack.priceUSD);
-                setForm({ ...form, qty, paid });
-              }}
-            />
-          </label>
-          <label className="field">
-            <span>Unit</span>
-            <select
-              value={form.unit}
-              onChange={(event) => {
-                const unit = event.target.value as MeasureUnit;
-                const grams = ingredient ? displayToGrams(form.qty, form.unit, densityGPerMl(ingredient.category) ?? 1) : 0;
-                const qty = gramsToDisplay(grams, unit, densityGPerMl(ingredient?.category) ?? 1);
-                setForm({ ...form, unit, qty });
-              }}
-            >
-              {unitsFor(system, ingredient?.category).map((unit) => (
-                <option key={unit} value={unit}>
-                  {unitLabel(unit)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Amount paid</span>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              value={form.paid}
-              onChange={(event) => setForm({ ...form, paid: Number(event.target.value) || 0, paidTouched: true })}
-            />
-          </label>
-          <label className="field">
-            <span>Supplier</span>
-            <input value={form.supplier} onChange={(event) => setForm({ ...form, supplier: event.target.value })} />
-          </label>
-          <label className="field">
-            <span>Purchased</span>
-            <input type="date" value={form.purchase} onChange={(event) => setForm({ ...form, purchase: event.target.value })} />
-          </label>
-          <label className="field">
-            <span>Expires</span>
-            <input type="date" value={form.expiration} onChange={(event) => setForm({ ...form, expiration: event.target.value })} />
-          </label>
-          <button className="btn primary" type="submit">
-            Save lot
+      <div className="kpi-row" data-testid="stock-summary">
+        <button type="button" className="card kpi kpi-button" onClick={() => setFilter("attention")}>
+          <span className="muted">Out or low</span>
+          <b>{counts.out + counts.low}</b>
+        </button>
+        <button type="button" className="card kpi kpi-button" onClick={() => setFilter("attention")}>
+          <span className="muted">Expired or expiring</span>
+          <b>{counts.expired + counts.soon}</b>
+        </button>
+        <a className="card kpi kpi-button" href="#/reorder">
+          <span className="muted">Next step</span>
+          <b>Reorder →</b>
+        </a>
+      </div>
+      <div className="cluster">
+        <button className="btn primary" type="button" onClick={() => (receipt ? setReceipt(null) : startReceipt(state.ingredients.find((item) => item.id === openId) ?? state.ingredients[0]))}>
+          Receive stock
+        </button>
+        <div className="segment" role="tablist" aria-label="Show">
+          <button type="button" className="btn" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+            All
           </button>
-        </form>
-      ) : null}
+          <button type="button" className="btn" aria-pressed={filter === "attention"} onClick={() => setFilter("attention")}>
+            Needs attention
+          </button>
+        </div>
+        <input className="search" placeholder="Find a material" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </div>
+      {receipt ? <ReceiveIngredientForm key={`${receipt.ingredientId}-${receipt.optionId}`} initial={receipt} onDone={() => setReceipt(null)} /> : null}
       <div className="inv-list" data-testid="inventory-rows">
-        {state.ingredients.map((item) => {
+        {visible.length === 0 ? <p className="empty">{filter === "attention" ? "Nothing is low, out, or expiring." : "No materials match."}</p> : null}
+        {visible.map(({ item, status, best }) => {
           const lots = state.ingredientLots.filter((lot) => lot.ingredientId === item.id);
-          const onHand = ingredientOnHand(lots, item.id);
-          const cost = effectiveCostPerG(item);
-          const expiry = nearestExpiry(lots.map((lot) => ({ qty: lot.qtyRemainingG, expirationDate: lot.expirationDate })));
-          const days = expiry ? daysUntil(expiry) : null;
-          const threshold = minStockGrams(item);
-          const low = threshold > 0 && onHand <= threshold;
-          const pack = primaryOption(item);
-          const supplier = state.suppliers.find((row) => row.id === pack?.supplierId);
+          const days = status.nextExpiry ? daysUntil(status.nextExpiry, today) : null;
           const open = openId === item.id;
           return (
             <div key={item.id} className="inv-block">
               <button type="button" className="inv-row" aria-expanded={open} onClick={() => setOpenId(open ? null : item.id)}>
                 <span className="inv-name">{item.name}</span>
-                <span className="inv-qty">{formatMass(onHand, system)}</span>
+                <span className="inv-qty">{formatQuantity(status.usableG, system, item.category)}</span>
                 <span className="inv-meta">
-                  {isLiquidCategory(item.category) && onHand > 0 ? `${formatQuantity(onHand, system, item.category)} · ` : ""}
-                  {cost == null ? "No bulk price" : `${money(cost, 4)}/g`}
+                  <StockBadges status={status} system={system} />
+                  {status.minStockG > 0 ? ` min ${formatQuantity(status.minStockG, system, item.category)} · ` : " "}
+                  {best ? `best ${unitPrice(best.costPerG, system)} at ${best.supplierName}` : "No pack prices"}
                   {" · "}
-                  <span className={days != null && days < 0 ? "hot" : days != null && days <= 60 ? "soon" : ""}>
-                    {expiry ? formatDay(expiry) : "No expiry"}
-                  </span>
-                  {low ? " · Low" : ""}
+                  <span className={days != null && days <= 60 ? "soon" : ""}>{status.nextExpiry ? `next exp ${formatDay(status.nextExpiry)}` : "No expiry"}</span>
                 </span>
               </button>
               {open ? (
                 <div className="inv-detail">
                   <p className="muted">
-                    {pack ? `${packPhrase(pack.sizeValue, pack.sizeUnit)} · ${money(pack.priceUSD)}` : "No pack"}
-                    {supplier ? ` · ${supplier.name}` : ""} · {formatMass(onHand, system)} on hand
+                    {formatBench(status.usableG, system, item.category)} usable
+                    {status.expiredG > 0.0005 ? ` · ${formatMass(status.expiredG, system)} expired (batches skip it)` : ""}
+                    {status.minStockG > 0 ? ` · keep at least ${formatQuantity(status.minStockG, system, item.category)}` : ""}
                   </p>
-                  <MinStockFields ingredient={item} />
-                  {lots.map((lot) => (
-                    <div key={lot.id} className="stack">
-                      <div className="split">
-                        <strong>{lot.lotCode}</strong>
-                        <button
-                          className="btn ghost"
-                          type="button"
-                          onClick={() => {
-                            if (!window.confirm("Delete this lot?")) return;
-                            mutate((current) => ({ ...current, ingredientLots: current.ingredientLots.filter((row) => row.id !== lot.id) }));
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                      <div className="fields cols-2">
-                        <label className="field">
-                          <span>Remaining ({unitLabel(system === "imperial" ? "oz" : "g")})</span>
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={roundInput(gramsToDisplay(lot.qtyRemainingG, system === "imperial" ? "oz" : "g"))}
-                            onChange={(event) => {
-                              const qtyRemainingG = displayToGrams(Number(event.target.value) || 0, system === "imperial" ? "oz" : "g");
-                              mutate((current) => ({
-                                ...current,
-                                ingredientLots: current.ingredientLots.map((row) => (row.id === lot.id ? { ...row, qtyRemainingG } : row)),
-                              }));
+                  <h4>Pack sizes and prices</h4>
+                  <PackTable
+                    ingredient={item}
+                    suppliers={state.suppliers}
+                    system={system}
+                    onReceive={(choice) => {
+                      startReceipt(item, choice.option.id);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  />
+                  <div className="fields cols-2">
+                    <MinStockFields ingredient={item} />
+                  </div>
+                  <h4>Lots on hand</h4>
+                  {lots.map((lot) => {
+                    const expired = isExpiredOn(lot.expirationDate, today);
+                    return (
+                      <div key={lot.id} className="stack">
+                        <div className="split">
+                          <strong>
+                            {lot.lotCode} {expired && lot.qtyRemainingG > 0 ? <Badge tone="clay">Expired</Badge> : null}
+                          </strong>
+                          <button
+                            className="btn ghost"
+                            type="button"
+                            onClick={() => {
+                              if (!window.confirm("Delete this lot?")) return;
+                              mutate((current) => ({ ...current, ingredientLots: current.ingredientLots.filter((row) => row.id !== lot.id) }));
                             }}
-                          />
-                        </label>
-                        <label className="field">
-                          <span>Paid for this lot</span>
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={roundInput(lot.paidUsd)}
-                            onChange={(event) => {
-                              const paidUsd = Number(event.target.value) || 0;
-                              mutate((current) => ({
-                                ...current,
-                                ingredientLots: current.ingredientLots.map((row) =>
-                                  row.id === lot.id ? { ...row, paidUsd, unitCostPerG: unitCostFromPaid(paidUsd, row.qtyOriginalG) } : row,
-                                ),
-                              }));
-                            }}
-                          />
-                        </label>
-                        <p className="muted">
-                          {money(lot.unitCostPerG, 4)}/g · bought {formatDay(lot.purchaseDate)} · exp {formatDay(lot.expirationDate)}
-                        </p>
+                          >
+                            Delete
+                          </button>
+                        </div>
+                        <div className="fields cols-2">
+                          <label className="field">
+                            <span>Remaining ({unitLabel(system === "imperial" ? "oz" : "g")})</span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={roundInput(gramsToDisplay(lot.qtyRemainingG, system === "imperial" ? "oz" : "g"))}
+                              onChange={(event) => {
+                                const qtyRemainingG = displayToGrams(Number(event.target.value) || 0, system === "imperial" ? "oz" : "g");
+                                mutate((current) => ({
+                                  ...current,
+                                  ingredientLots: current.ingredientLots.map((row) => (row.id === lot.id ? { ...row, qtyRemainingG } : row)),
+                                }));
+                              }}
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Paid for this lot</span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={roundInput(lot.paidUsd)}
+                              onChange={(event) => {
+                                const paidUsd = Number(event.target.value) || 0;
+                                mutate((current) => ({
+                                  ...current,
+                                  ingredientLots: current.ingredientLots.map((row) =>
+                                    row.id === lot.id ? { ...row, paidUsd, unitCostPerG: unitCostFromPaid(paidUsd, row.qtyOriginalG) } : row,
+                                  ),
+                                }));
+                              }}
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Expires</span>
+                            <input
+                              type="date"
+                              value={lot.expirationDate}
+                              onChange={(event) => {
+                                const expirationDate = event.target.value;
+                                mutate((current) => ({
+                                  ...current,
+                                  ingredientLots: current.ingredientLots.map((row) => (row.id === lot.id ? { ...row, expirationDate } : row)),
+                                }));
+                              }}
+                            />
+                          </label>
+                          <p className="muted">
+                            {unitPrice(lot.unitCostPerG, system)} paid · {lot.supplier || "supplier not recorded"} · bought {formatDay(lot.purchaseDate)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {!lots.length ? <p className="muted">Nothing received yet.</p> : null}
+                  <button className="btn" type="button" onClick={() => startReceipt(item)}>
+                    Receive {item.name}
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -874,27 +832,6 @@ function Num({ label, value, onChange }: { label: string; value: number; onChang
       <input type="number" step="0.01" value={value} onChange={(event) => onChange(Number(event.target.value) || 0)} />
     </label>
   );
-}
-
-function blankReceipt(
-  ingredient: Ingredient | undefined,
-  system: ReturnType<typeof useStore>["state"]["settings"]["unitSystem"],
-  suppliers: { id: string; name: string }[],
-) {
-  const today = todayISO();
-  const unit = unitsFor(system, ingredient?.category)[0] ?? "g";
-  const pack = ingredient ? primaryOption(ingredient) : null;
-  return {
-    lotCode: "",
-    supplier: suppliers.find((item) => item.id === pack?.supplierId)?.name ?? "",
-    qty: 0,
-    unit,
-    paid: 0,
-    paidTouched: false,
-    purchase: today,
-    expiration: ingredient && ingredient.shelfLifeMonths != null ? addMonths(today, ingredient.shelfLifeMonths) : today,
-    notes: "",
-  };
 }
 
 function blankContainerReceipt(container?: Container) {
