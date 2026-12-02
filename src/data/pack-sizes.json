@@ -1,0 +1,2441 @@
+{
+  "generatedDate": "2026-12-02",
+  "suppliers": [
+    {
+      "id": "bramble-berry",
+      "name": "Bramble Berry",
+      "flatShippingUSD": null,
+      "freeShippingThresholdUSD": null,
+      "notes": "No published flat ground rate or general free-shipping threshold for standard customers. Ground is calculated at checkout and may ship UPS, UPS SurePost, or USPS from the Bellingham, WA fulfillment center. Deming, WA 98244 is typically 1 business-day ground transit. Rewards-program exceptions (not used as the general threshold): Artisan members get free ground on orders over $150; Expert members get free ground on qualifying orders of $99+ (with a stated max value). Kits sometimes ship free; that is not a general threshold.",
+      "sourceUrl": "https://www.brambleberry.com/shipping.html"
+    },
+    {
+      "id": "bulk-apothecary",
+      "name": "Bulk Apothecary",
+      "flatShippingUSD": null,
+      "freeShippingThresholdUSD": null,
+      "notes": "Official shipping policy states that all shipping rates and methods (including handling) are shown at checkout; no published flat rate or standing free-shipping threshold. Ships from Aurora, OH. Large drum/freight orders may have different lead times and freight terms. Calculated at checkout by weight and destination.",
+      "sourceUrl": "https://www.bulkapothecary.com/shipping-policy/"
+    },
+    {
+      "id": "mountain-rose-herbs",
+      "name": "Mountain Rose Herbs",
+      "flatShippingUSD": null,
+      "freeShippingThresholdUSD": null,
+      "notes": "Live FedEx rates by order weight and ship-to address, discounted 15–50% for continental U.S. ground (discount does not apply to expedited or freight). USPS live rates may appear for eligible addresses. No standing free-shipping threshold on the policy page. Calculated at checkout. Deming, WA 98244 is in the continental U.S.",
+      "sourceUrl": "https://mountainroseherbs.com/ordering/shipping"
+    },
+    {
+      "id": "wholesale-supplies-plus",
+      "name": "Wholesale Supplies Plus",
+      "flatShippingUSD": 8.95,
+      "freeShippingThresholdUSD": 25.0,
+      "notes": "Free ground shipping to the 48 contiguous U.S. states on orders of $25 or more (before shipping/fees). Orders under $25 have a published $8.95 flat ground rate (that is the flatShippingUSD value). Every order also includes a $5.95 handling fee, so the minimum shipping+handling cost is $5.95 when free shipping applies, or $14.90 under $25. Free shipping excludes freight and bulk items over 500 lb. Deming, WA 98244 qualifies as contiguous U.S.",
+      "sourceUrl": "https://www.wholesalesuppliesplus.com/pages/free-shipping-program"
+    },
+    {
+      "id": "sks-bottle",
+      "name": "SKS Bottle & Packaging",
+      "flatShippingUSD": null,
+      "freeShippingThresholdUSD": 275.0,
+      "notes": "Free UPS Ground on continental U.S. orders with a $275+ product subtotal (after discounts); applied automatically at checkout, no code needed. Below $275, UPS Ground is calculated at checkout by weight and destination — no published flat rate. Freight/pallet shipments and some oversized items are excluded. Deming, WA 98244 is in the continental U.S.",
+      "sourceUrl": "https://www.sks-bottle.com/info/free_shipping.html"
+    }
+  ],
+  "materials": [
+    {
+      "materialName": "Yellow Beeswax Pastilles",
+      "inci": "Cera Alba",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 1.59,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-yellow-pastilles",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 12.71,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-yellow-pastilles",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 54.52,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-yellow-pastilles",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 44,
+          "sizeUnit": "lb",
+          "priceUSD": 421.97,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-yellow-pastilles",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 11.99,
+          "url": "https://www.brambleberry.com/shop-by-product/waxes/yellow-beeswax/V000826.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 50.99,
+          "url": "https://www.brambleberry.com/shop-by-product/waxes/yellow-beeswax/V000826.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 15.31,
+          "url": "https://www.bulkapothecary.com/beeswax-white-and-yellow/",
+          "checkedDate": "2026-12-02",
+          "notes": "Select the 1 lb Yellow option on the shared white/yellow product page."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 4,
+          "sizeUnit": "lb",
+          "priceUSD": 46.04,
+          "url": "https://www.bulkapothecary.com/beeswax-white-and-yellow/",
+          "checkedDate": "2026-12-02",
+          "notes": "4 lb Yellow ($11.51/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 8,
+          "sizeUnit": "lb",
+          "priceUSD": 69.68,
+          "url": "https://www.bulkapothecary.com/beeswax-white-and-yellow/",
+          "checkedDate": "2026-12-02",
+          "notes": "8 lb Yellow ($8.71/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 44,
+          "sizeUnit": "lb",
+          "priceUSD": 287.32,
+          "url": "https://www.bulkapothecary.com/beeswax-white-and-yellow/",
+          "checkedDate": "2026-12-02",
+          "notes": "44 lb Yellow ($6.53/lb after discount)."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 1,
+          "sizeUnit": "oz",
+          "priceUSD": 5.5,
+          "url": "https://mountainroseherbs.com/beeswax",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed as Beeswax (USA filtered); color not specified as white, treated as natural/yellow. In stock today."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 31.5,
+          "url": "https://mountainroseherbs.com/beeswax",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed as Beeswax (USA filtered); color not specified as white, treated as natural/yellow."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 126.0,
+          "url": "https://mountainroseherbs.com/beeswax",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed as Beeswax (USA filtered); color not specified as white, treated as natural/yellow."
+        }
+      ],
+      "notes": "Shelf life estimated (industry typical for wax; some suppliers list 12 months)."
+    },
+    {
+      "materialName": "White Beeswax Pastilles",
+      "inci": "Cera Alba",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 6.57,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-ultra-refined-bleached",
+          "checkedDate": "2026-12-02",
+          "notes": "Ultra refined & bleached."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 19.88,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-ultra-refined-bleached",
+          "checkedDate": "2026-12-02",
+          "notes": "Ultra refined & bleached."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 81.82,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-ultra-refined-bleached",
+          "checkedDate": "2026-12-02",
+          "notes": "Ultra refined & bleached."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 55,
+          "sizeUnit": "lb",
+          "priceUSD": 763.26,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-ultra-refined-bleached",
+          "checkedDate": "2026-12-02",
+          "notes": "Ultra refined & bleached."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 550,
+          "sizeUnit": "lb",
+          "priceUSD": 6434.57,
+          "url": "https://www.wholesalesuppliesplus.com/products/beeswax-ultra-refined-bleached",
+          "checkedDate": "2026-12-02",
+          "notes": "Ultra refined & bleached; freight-size pack."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 19.69,
+          "url": "https://www.brambleberry.com/shop-by-product/waxes/premium-white-beeswax/V000831.html",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as Premium White Beeswax."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 84.79,
+          "url": "https://www.brambleberry.com/shop-by-product/waxes/premium-white-beeswax/V000831.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 55,
+          "sizeUnit": "lb",
+          "priceUSD": 704.09,
+          "url": "https://www.brambleberry.com/shop-by-product/waxes/premium-white-beeswax/V000831.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 14.32,
+          "url": "https://www.bulkapothecary.com/beeswax-white-and-yellow/",
+          "checkedDate": "2026-12-02",
+          "notes": "Select the 1 lb White option on the shared white/yellow product page."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 4,
+          "sizeUnit": "lb",
+          "priceUSD": 42.72,
+          "url": "https://www.bulkapothecary.com/beeswax-white-and-yellow/",
+          "checkedDate": "2026-12-02",
+          "notes": "4 lb White ($10.68/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 8,
+          "sizeUnit": "lb",
+          "priceUSD": 64.4,
+          "url": "https://www.bulkapothecary.com/beeswax-white-and-yellow/",
+          "checkedDate": "2026-12-02",
+          "notes": "8 lb White ($8.05/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 44,
+          "sizeUnit": "lb",
+          "priceUSD": 265.32,
+          "url": "https://www.bulkapothecary.com/beeswax-white-and-yellow/",
+          "checkedDate": "2026-12-02",
+          "notes": "44 lb White ($6.03/lb after discount)."
+        }
+      ]
+    },
+    {
+      "materialName": "Refined Shea Butter",
+      "inci": "Butyrospermum Parkii (Shea) Butter",
+      "shelfLifeMonths": 12,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 4.64,
+          "url": "https://www.wholesalesuppliesplus.com/products/shea-butter-ultra-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Ultra Refined."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 8.3,
+          "url": "https://www.wholesalesuppliesplus.com/products/shea-butter-ultra-refined",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 36.12,
+          "url": "https://www.wholesalesuppliesplus.com/products/shea-butter-ultra-refined",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 27,
+          "sizeUnit": "lb",
+          "priceUSD": 198.25,
+          "url": "https://www.wholesalesuppliesplus.com/products/shea-butter-ultra-refined",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 55,
+          "sizeUnit": "lb",
+          "priceUSD": 314.02,
+          "url": "https://www.wholesalesuppliesplus.com/products/shea-butter-ultra-refined",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 550,
+          "sizeUnit": "lb",
+          "priceUSD": 2223.66,
+          "url": "https://www.wholesalesuppliesplus.com/products/shea-butter-ultra-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Freight-size pack."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 14,
+          "sizeUnit": "oz",
+          "priceUSD": 5.85,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Naturally Refined."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 40.04,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Naturally Refined ($5.72/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 55,
+          "sizeUnit": "lb",
+          "priceUSD": 214.5,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Naturally Refined ($3.90/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 396,
+          "sizeUnit": "lb",
+          "priceUSD": 1287.0,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Naturally Refined drum ($3.25/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 1584,
+          "sizeUnit": "lb",
+          "priceUSD": 4942.08,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 4 × 396 lb Naturally Refined drums (total 1584 lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2200,
+          "sizeUnit": "lb",
+          "priceUSD": 6754.0,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "2200 lb pallet, Naturally Refined ($3.07/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 14,
+          "sizeUnit": "oz",
+          "priceUSD": 10.13,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Certified Organic Naturally Refined."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 63.56,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Certified Organic Naturally Refined ($9.08/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 55,
+          "sizeUnit": "lb",
+          "priceUSD": 407.0,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Certified Organic Naturally Refined ($7.40/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 396,
+          "sizeUnit": "lb",
+          "priceUSD": 2197.8,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Certified Organic Naturally Refined drum ($5.55/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2200,
+          "sizeUnit": "lb",
+          "priceUSD": 10186.0,
+          "url": "https://www.bulkapothecary.com/pure-shea-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "2200 lb pallet, Certified Organic Naturally Refined ($4.63/lb after discount)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 7.99,
+          "url": "https://www.brambleberry.com/shop-by-product/butters/shea-butter/V000571.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 10,
+          "sizeUnit": "lb",
+          "priceUSD": 65.49,
+          "url": "https://www.brambleberry.com/shop-by-product/butters/shea-butter/V000571.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 44,
+          "sizeUnit": "lb",
+          "priceUSD": 215.99,
+          "url": "https://www.brambleberry.com/shop-by-product/butters/shea-butter/V000571.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 8,
+          "sizeUnit": "oz",
+          "priceUSD": 19.75,
+          "url": "https://mountainroseherbs.com/refined-shea-butter",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic refined & naturally deodorized, Fair Trade listing."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 25.5,
+          "url": "https://mountainroseherbs.com/refined-shea-butter",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic refined & naturally deodorized, Fair Trade listing."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 128,
+          "sizeUnit": "fl oz",
+          "priceUSD": 132.25,
+          "url": "https://mountainroseherbs.com/refined-shea-butter",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 1 gal pail (128 fl oz). Organic refined & naturally deodorized."
+        }
+      ],
+      "notes": "BA also sells virgin unrefined shea on the same page; those packs are omitted because this material is the refined grade. MRH also sells unrefined organic shea separately (not listed here)."
+    },
+    {
+      "materialName": "Deodorized Cocoa Butter",
+      "inci": "Theobroma Cacao (Cocoa) Seed Butter",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 4.95,
+          "url": "https://www.wholesalesuppliesplus.com/products/cocoa-butter-deodorized-natural-color",
+          "checkedDate": "2026-12-02",
+          "notes": "Deodorized & Natural Color."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 34.45,
+          "url": "https://www.wholesalesuppliesplus.com/products/cocoa-butter-deodorized-natural-color",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 158.95,
+          "url": "https://www.wholesalesuppliesplus.com/products/cocoa-butter-deodorized-natural-color",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 25,
+          "sizeUnit": "lb",
+          "priceUSD": 649.75,
+          "url": "https://www.wholesalesuppliesplus.com/products/cocoa-butter-deodorized-natural-color",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 14,
+          "sizeUnit": "oz",
+          "priceUSD": 12.83,
+          "url": "https://www.bulkapothecary.com/raw-ingredients/waxes-and-butters/wholesale-cocoa-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Select Natural Deodorized (not Pure Natural) on the shared cocoa butter page."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 77.0,
+          "url": "https://www.bulkapothecary.com/raw-ingredients/waxes-and-butters/wholesale-cocoa-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Natural Deodorized ($11.00/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 55,
+          "sizeUnit": "lb",
+          "priceUSD": 386.65,
+          "url": "https://www.bulkapothecary.com/raw-ingredients/waxes-and-butters/wholesale-cocoa-butter-bulk/",
+          "checkedDate": "2026-12-02",
+          "notes": "Natural Deodorized ($7.03/lb after discount)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 37.99,
+          "url": "https://www.brambleberry.com/shop-by-product/butters/deodorized-cocoa-butter-wafers/V000525.html",
+          "checkedDate": "2026-12-02",
+          "notes": "Deodorized Cocoa Butter Wafers."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 165.99,
+          "url": "https://www.brambleberry.com/shop-by-product/butters/deodorized-cocoa-butter-wafers/V000525.html",
+          "checkedDate": "2026-12-02",
+          "notes": "Deodorized Cocoa Butter Wafers."
+        }
+      ],
+      "notes": "WSP also sells a Deodorized & Ultra White grade at the same pack prices today; only the Natural Color grade is listed. Mountain Rose Herbs sells cocoa butter wafers that the page states are not deodorized, so those packs are omitted."
+    },
+    {
+      "materialName": "Golden Jojoba Oil",
+      "inci": "Simmondsia Chinensis (Jojoba) Seed Oil",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 3.0,
+          "url": "https://www.wholesalesuppliesplus.com/products/jojoba-oil-golden",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 3.73,
+          "url": "https://www.wholesalesuppliesplus.com/products/jojoba-oil-golden",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 14,
+          "sizeUnit": "oz",
+          "priceUSD": 15.36,
+          "url": "https://www.wholesalesuppliesplus.com/products/jojoba-oil-golden",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed on the product page but marked unavailable / out of stock on 2026-12-02."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 95.83,
+          "url": "https://www.wholesalesuppliesplus.com/products/jojoba-oil-golden",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 28,
+          "sizeUnit": "lb",
+          "priceUSD": 461.71,
+          "url": "https://www.wholesalesuppliesplus.com/products/jojoba-oil-golden",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 396,
+          "sizeUnit": "lb",
+          "priceUSD": 5908.0,
+          "url": "https://www.wholesalesuppliesplus.com/products/jojoba-oil-golden",
+          "checkedDate": "2026-12-02",
+          "notes": "Drum-size pack."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 3.72,
+          "url": "https://www.bulkapothecary.com/golden-jojoba-oil/",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 14,
+          "sizeUnit": "oz",
+          "priceUSD": 11.89,
+          "url": "https://www.bulkapothecary.com/golden-jojoba-oil/",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 68.46,
+          "url": "https://www.bulkapothecary.com/golden-jojoba-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$9.78/lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 28,
+          "sizeUnit": "lb",
+          "priceUSD": 243.32,
+          "url": "https://www.bulkapothecary.com/golden-jojoba-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$8.69/lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 396,
+          "sizeUnit": "lb",
+          "priceUSD": 2443.32,
+          "url": "https://www.bulkapothecary.com/golden-jojoba-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "396 lb drum ($6.17/lb after discount)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 4,
+          "sizeUnit": "oz",
+          "priceUSD": 7.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/jojoba-oil,-golden/V000562.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 15,
+          "sizeUnit": "oz",
+          "priceUSD": 27.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/jojoba-oil,-golden/V000562.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 191.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/jojoba-oil,-golden/V000562.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 4,
+          "sizeUnit": "fl oz",
+          "priceUSD": 20.0,
+          "url": "https://mountainroseherbs.com/jojoba-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic golden/unrefined jojoba; 4/8/16 oz packed in amber glass."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 8,
+          "sizeUnit": "fl oz",
+          "priceUSD": 29.5,
+          "url": "https://mountainroseherbs.com/jojoba-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 41.0,
+          "url": "https://mountainroseherbs.com/jojoba-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 64,
+          "sizeUnit": "fl oz",
+          "priceUSD": 126.75,
+          "url": "https://mountainroseherbs.com/jojoba-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 128,
+          "sizeUnit": "fl oz",
+          "priceUSD": 219.25,
+          "url": "https://mountainroseherbs.com/jojoba-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 1 gal."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 640,
+          "sizeUnit": "fl oz",
+          "priceUSD": 1045.25,
+          "url": "https://mountainroseherbs.com/jojoba-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 5 gal."
+        }
+      ],
+      "notes": "Liquid oz from Mountain Rose Herbs are on a volume ladder with gallon sizes, so they are recorded as fl oz. BA/WSP/BB oz packs sit on a weight ladder with pound sizes and are recorded as oz."
+    },
+    {
+      "materialName": "Sweet Almond Oil",
+      "inci": "Prunus Amygdalus Dulcis (Sweet Almond) Oil",
+      "shelfLifeMonths": 12,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 3.13,
+          "url": "https://www.wholesalesuppliesplus.com/products/sweet-almond-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed on the product page but marked unavailable / out of stock on 2026-12-02."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 4.65,
+          "url": "https://www.wholesalesuppliesplus.com/products/sweet-almond-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed on the product page but marked unavailable / out of stock on 2026-12-02."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 44.99,
+          "url": "https://www.wholesalesuppliesplus.com/products/sweet-almond-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed on the product page but marked unavailable / out of stock on 2026-12-02."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 28,
+          "sizeUnit": "lb",
+          "priceUSD": 169.99,
+          "url": "https://www.wholesalesuppliesplus.com/products/sweet-almond-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed on the product page but marked unavailable / out of stock on 2026-12-02."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 420,
+          "sizeUnit": "lb",
+          "priceUSD": 2399.0,
+          "url": "https://www.wholesalesuppliesplus.com/products/sweet-almond-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Only the 420 lb drum was marked available on 2026-12-02."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 15,
+          "sizeUnit": "oz",
+          "priceUSD": 4.9,
+          "url": "https://www.bulkapothecary.com/sweet-almond-oil/",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 7.5,
+          "sizeUnit": "lb",
+          "priceUSD": 23.93,
+          "url": "https://www.bulkapothecary.com/sweet-almond-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$3.19/lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 30,
+          "sizeUnit": "lb",
+          "priceUSD": 86.4,
+          "url": "https://www.bulkapothecary.com/sweet-almond-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$2.88/lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 424,
+          "sizeUnit": "lb",
+          "priceUSD": 839.52,
+          "url": "https://www.bulkapothecary.com/sweet-almond-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "424 lb drum ($1.98/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 1696,
+          "sizeUnit": "lb",
+          "priceUSD": 3273.28,
+          "url": "https://www.bulkapothecary.com/sweet-almond-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 4 × 424 lb drums (total 1696 lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2121,
+          "sizeUnit": "lb",
+          "priceUSD": 4072.32,
+          "url": "https://www.bulkapothecary.com/sweet-almond-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "2121 lb tote ($1.92/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 6784,
+          "sizeUnit": "lb",
+          "priceUSD": 12889.6,
+          "url": "https://www.bulkapothecary.com/sweet-almond-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 16 × 424 lb drums (total 6784 lb)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 8.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/sweet-almond-oil/V000532.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 43.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/sweet-almond-oil/V000532.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 35,
+          "sizeUnit": "lb",
+          "priceUSD": 189.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/sweet-almond-oil/V000532.html",
+          "checkedDate": "2026-12-02"
+        }
+      ],
+      "notes": "No Mountain Rose Herbs product URL with a clean in-stock pack list was verified today (the /sweet-almond-oil path resolved to a catalog page)."
+    },
+    {
+      "materialName": "Fractionated Coconut Oil (MCT)",
+      "inci": "Caprylic/Capric Triglyceride",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 3.64,
+          "url": "https://www.wholesalesuppliesplus.com/products/mct-mid-chain-triglycerides-liquid",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as MCT Mid Chain Triglycerides Liquid."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 8.49,
+          "url": "https://www.wholesalesuppliesplus.com/products/mct-mid-chain-triglycerides-liquid",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 46.3,
+          "url": "https://www.wholesalesuppliesplus.com/products/mct-mid-chain-triglycerides-liquid",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 28,
+          "sizeUnit": "lb",
+          "priceUSD": 173.0,
+          "url": "https://www.wholesalesuppliesplus.com/products/mct-mid-chain-triglycerides-liquid",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 396.83,
+          "sizeUnit": "lb",
+          "priceUSD": 2052.16,
+          "url": "https://www.wholesalesuppliesplus.com/products/mct-mid-chain-triglycerides-liquid",
+          "checkedDate": "2026-12-02",
+          "notes": "Drum-size pack as listed (396.83 lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 15,
+          "sizeUnit": "oz",
+          "priceUSD": 7.41,
+          "url": "https://www.bulkapothecary.com/fractionated-coconut-oil-mct-medium-chain-triglycerides/",
+          "checkedDate": "2026-12-02",
+          "notes": "Coconut Based MCT (not the Palm Based option on the same page)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 7.5,
+          "sizeUnit": "lb",
+          "priceUSD": 41.18,
+          "url": "https://www.bulkapothecary.com/fractionated-coconut-oil-mct-medium-chain-triglycerides/",
+          "checkedDate": "2026-12-02",
+          "notes": "Coconut Based ($5.49/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 30,
+          "sizeUnit": "lb",
+          "priceUSD": 151.5,
+          "url": "https://www.bulkapothecary.com/fractionated-coconut-oil-mct-medium-chain-triglycerides/",
+          "checkedDate": "2026-12-02",
+          "notes": "Coconut Based ($5.05/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 418,
+          "sizeUnit": "lb",
+          "priceUSD": 1517.34,
+          "url": "https://www.bulkapothecary.com/fractionated-coconut-oil-mct-medium-chain-triglycerides/",
+          "checkedDate": "2026-12-02",
+          "notes": "Coconut Based 418 lb drum ($3.63/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 1672,
+          "sizeUnit": "lb",
+          "priceUSD": 5852.0,
+          "url": "https://www.bulkapothecary.com/fractionated-coconut-oil-mct-medium-chain-triglycerides/",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 4 × 418 lb Coconut Based drums (total 1672 lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2116,
+          "sizeUnit": "lb",
+          "priceUSD": 7406.0,
+          "url": "https://www.bulkapothecary.com/fractionated-coconut-oil-mct-medium-chain-triglycerides/",
+          "checkedDate": "2026-12-02",
+          "notes": "Coconut Based 2116 lb tote ($3.50/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 6688,
+          "sizeUnit": "lb",
+          "priceUSD": 23207.36,
+          "url": "https://www.bulkapothecary.com/fractionated-coconut-oil-mct-medium-chain-triglycerides/",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 16 × 418 lb Coconut Based drums (total 6688 lb)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 18.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/caprylic%2Fcapric-triglycerides---fractionated-coconut-oil/V000555.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 106.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/caprylic%2Fcapric-triglycerides---fractionated-coconut-oil/V000555.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 35,
+          "sizeUnit": "lb",
+          "priceUSD": 464.29,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/caprylic%2Fcapric-triglycerides---fractionated-coconut-oil/V000555.html",
+          "checkedDate": "2026-12-02"
+        }
+      ],
+      "notes": "BA palm-based MCT options on the same page are omitted; coconut-based packs are listed. A BA 72-drum truckload was marked call-for-quote and is omitted."
+    },
+    {
+      "materialName": "Sunflower Oil (High-Oleic Preferred)",
+      "inci": "Helianthus Annuus (Sunflower) Seed Oil",
+      "shelfLifeMonths": 12,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 2.85,
+          "url": "https://www.wholesalesuppliesplus.com/products/sunflower-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed as Sunflower Oil - Refined; high-oleic grade is not stated on the page."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 5.93,
+          "url": "https://www.wholesalesuppliesplus.com/products/sunflower-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Refined; high-oleic grade not stated."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 25.37,
+          "url": "https://www.wholesalesuppliesplus.com/products/sunflower-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Refined; high-oleic grade not stated."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 28,
+          "sizeUnit": "lb",
+          "priceUSD": 93.15,
+          "url": "https://www.wholesalesuppliesplus.com/products/sunflower-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Refined; high-oleic grade not stated."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 440.92,
+          "sizeUnit": "lb",
+          "priceUSD": 1235.1,
+          "url": "https://www.wholesalesuppliesplus.com/products/sunflower-oil-refined",
+          "checkedDate": "2026-12-02",
+          "notes": "Drum-size pack as listed (440.92 lb). Refined; high-oleic grade not stated."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 15,
+          "sizeUnit": "oz",
+          "priceUSD": 4.56,
+          "url": "https://www.bulkapothecary.com/sunflower-oil-refined/",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed as refined sunflower oil; high-oleic grade is not stated on the page."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 7.5,
+          "sizeUnit": "lb",
+          "priceUSD": 22.58,
+          "url": "https://www.bulkapothecary.com/sunflower-oil-refined/",
+          "checkedDate": "2026-12-02",
+          "notes": "Refined ($3.01/lb); high-oleic grade not stated."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 30,
+          "sizeUnit": "lb",
+          "priceUSD": 84.0,
+          "url": "https://www.bulkapothecary.com/sunflower-oil-refined/",
+          "checkedDate": "2026-12-02",
+          "notes": "Refined ($2.80/lb); high-oleic grade not stated."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 425,
+          "sizeUnit": "lb",
+          "priceUSD": 794.75,
+          "url": "https://www.bulkapothecary.com/sunflower-oil-refined/",
+          "checkedDate": "2026-12-02",
+          "notes": "425 lb drum ($1.87/lb after discount); high-oleic grade not stated."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2100,
+          "sizeUnit": "lb",
+          "priceUSD": 3864.0,
+          "url": "https://www.bulkapothecary.com/sunflower-oil-refined/",
+          "checkedDate": "2026-12-02",
+          "notes": "2100 lb tote ($1.84/lb after discount); high-oleic grade not stated."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 7.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/sunflower-oil/V000540.html",
+          "checkedDate": "2026-12-02",
+          "notes": "Listed as Sunflower Oil; high-oleic grade is not stated on the page."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 34.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/sunflower-oil/V000540.html",
+          "checkedDate": "2026-12-02",
+          "notes": "High-oleic grade not stated."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 35,
+          "sizeUnit": "lb",
+          "priceUSD": 155.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/sunflower-oil/V000540.html",
+          "checkedDate": "2026-12-02",
+          "notes": "High-oleic grade not stated."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 15.5,
+          "url": "https://mountainroseherbs.com/sunflower-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic sunflower oil; the product page states the grade offered is high oleic. 16 oz in amber glass."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 64,
+          "sizeUnit": "fl oz",
+          "priceUSD": 50.25,
+          "url": "https://mountainroseherbs.com/sunflower-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic; page states high-oleic grade."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 128,
+          "sizeUnit": "fl oz",
+          "priceUSD": 84.25,
+          "url": "https://mountainroseherbs.com/sunflower-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 1 gal. Organic; page states high-oleic grade."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 640,
+          "sizeUnit": "fl oz",
+          "priceUSD": 319.75,
+          "url": "https://mountainroseherbs.com/sunflower-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 5 gal. Organic; page states high-oleic grade."
+        }
+      ],
+      "notes": "Only Mountain Rose Herbs explicitly stated a high-oleic grade on the product page today. Other suppliers are quoted as refined sunflower with that caveat."
+    },
+    {
+      "materialName": "Castor Oil",
+      "inci": "Ricinus Communis (Castor) Seed Oil",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 2.19,
+          "url": "https://www.wholesalesuppliesplus.com/products/castor-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 4.39,
+          "url": "https://www.wholesalesuppliesplus.com/products/castor-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 20.97,
+          "url": "https://www.wholesalesuppliesplus.com/products/castor-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 28,
+          "sizeUnit": "lb",
+          "priceUSD": 78.27,
+          "url": "https://www.wholesalesuppliesplus.com/products/castor-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 15,
+          "sizeUnit": "oz",
+          "priceUSD": 4.5,
+          "url": "https://www.bulkapothecary.com/castor-oil/",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 8,
+          "sizeUnit": "lb",
+          "priceUSD": 22.64,
+          "url": "https://www.bulkapothecary.com/castor-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$2.83/lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 32,
+          "sizeUnit": "lb",
+          "priceUSD": 81.6,
+          "url": "https://www.bulkapothecary.com/castor-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$2.55/lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 440,
+          "sizeUnit": "lb",
+          "priceUSD": 765.6,
+          "url": "https://www.bulkapothecary.com/castor-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "440 lb drum ($1.74/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2116,
+          "sizeUnit": "lb",
+          "priceUSD": 3618.36,
+          "url": "https://www.bulkapothecary.com/castor-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "2116 lb tote ($1.71/lb after discount)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 6.99,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/castor-oil/V000521.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 7,
+          "sizeUnit": "lb",
+          "priceUSD": 34.59,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/castor-oil/V000521.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 35,
+          "sizeUnit": "lb",
+          "priceUSD": 153.09,
+          "url": "https://www.brambleberry.com/shop-by-product/oils/castor-oil/V000521.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 18.0,
+          "url": "https://mountainroseherbs.com/castor-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic, expeller-pressed, refined."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 64,
+          "sizeUnit": "fl oz",
+          "priceUSD": 57.75,
+          "url": "https://mountainroseherbs.com/castor-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 128,
+          "sizeUnit": "fl oz",
+          "priceUSD": 96.25,
+          "url": "https://mountainroseherbs.com/castor-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 1 gal."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 640,
+          "sizeUnit": "fl oz",
+          "priceUSD": 364.75,
+          "url": "https://mountainroseherbs.com/castor-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 5 gal."
+        }
+      ]
+    },
+    {
+      "materialName": "Olivem 1000",
+      "inci": "Cetearyl Olivate, Sorbitan Olivate",
+      "shelfLifeMonths": 12,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 6.31,
+          "url": "https://www.wholesalesuppliesplus.com/products/olivem-1000",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 39.3,
+          "url": "https://www.wholesalesuppliesplus.com/products/olivem-1000",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 184.0,
+          "url": "https://www.wholesalesuppliesplus.com/products/olivem-1000",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 25,
+          "sizeUnit": "lb",
+          "priceUSD": 882.62,
+          "url": "https://www.wholesalesuppliesplus.com/products/olivem-1000",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 44,
+          "sizeUnit": "lb",
+          "priceUSD": 1441.7,
+          "url": "https://www.wholesalesuppliesplus.com/products/olivem-1000",
+          "checkedDate": "2026-12-02"
+        }
+      ],
+      "notes": "Verified only at Wholesale Supplies Plus today. Not found as a live pack at Bramble Berry, Bulk Apothecary, or Mountain Rose Herbs in this pass."
+    },
+    {
+      "materialName": "Ritamulse SCG Emulsifying Wax",
+      "inci": "Glyceryl Stearate, Cetearyl Alcohol, Sodium Stearoyl Lactylate",
+      "shelfLifeMonths": 12,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 3.18,
+          "url": "https://www.wholesalesuppliesplus.com/products/ritamulse-scg-emulsifying-wax",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 17.46,
+          "url": "https://www.wholesalesuppliesplus.com/products/ritamulse-scg-emulsifying-wax",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 54.21,
+          "url": "https://www.wholesalesuppliesplus.com/products/ritamulse-scg-emulsifying-wax",
+          "checkedDate": "2026-12-02"
+        }
+      ],
+      "notes": "Stocked at WSP as Ritamulse SCG Emulsifying Wax (also known as EcoMulse / Natramulse). Not found at the other three ingredient suppliers in this pass."
+    },
+    {
+      "materialName": "Geogard ECT / Preservative Eco",
+      "inci": "Benzyl Alcohol, Salicylic Acid, Glycerin, Sorbic Acid",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [],
+      "notes": "No live retail pack was found at Bramble Berry, Bulk Apothecary, Wholesale Supplies Plus, or Mountain Rose Herbs on 2026-12-02. Bramble Berry stocks Geogard 221 (different INCI), which is not quoted here."
+    },
+    {
+      "materialName": "Optiphen Plus",
+      "inci": "Phenoxyethanol, Caprylyl Glycol, Sorbic Acid",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1,
+          "sizeUnit": "oz",
+          "priceUSD": 6.99,
+          "url": "https://www.brambleberry.com/shop-by-product/additives-and-lye/preservatives/optiphen-plus/V001762.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 4,
+          "sizeUnit": "oz",
+          "priceUSD": 19.99,
+          "url": "https://www.brambleberry.com/shop-by-product/additives-and-lye/preservatives/optiphen-plus/V001762.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 16,
+          "sizeUnit": "oz",
+          "priceUSD": 69.99,
+          "url": "https://www.brambleberry.com/shop-by-product/additives-and-lye/preservatives/optiphen-plus/V001762.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 324.99,
+          "url": "https://www.brambleberry.com/shop-by-product/additives-and-lye/preservatives/optiphen-plus/V001762.html",
+          "checkedDate": "2026-12-02"
+        }
+      ],
+      "notes": "Verified live only at Bramble Berry. WSP sells a generic 'Compare to Optiphen Plus' product that was not quoted as the branded material."
+    },
+    {
+      "materialName": "Distilled Water",
+      "inci": "Aqua",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [],
+      "notes": "Grocery/pharmacy item, not sold as a specialty raw material by the five named suppliers. No specialty pack quotes."
+    },
+    {
+      "materialName": "Vitamin E Mixed Tocopherols T-50",
+      "inci": "Tocopherol",
+      "shelfLifeMonths": 12,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 3.21,
+          "url": "https://www.wholesalesuppliesplus.com/products/vitamin-e-natural-t-50",
+          "checkedDate": "2026-12-02",
+          "notes": "Vitamin E Natural T-50 (mixed tocopherols blended with soybean oil)."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 10.17,
+          "url": "https://www.wholesalesuppliesplus.com/products/vitamin-e-natural-t-50",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 1,
+          "sizeUnit": "lb",
+          "priceUSD": 70.65,
+          "url": "https://www.wholesalesuppliesplus.com/products/vitamin-e-natural-t-50",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 44,
+          "sizeUnit": "lb",
+          "priceUSD": 1813.78,
+          "url": "https://www.wholesalesuppliesplus.com/products/vitamin-e-natural-t-50",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 2,
+          "sizeUnit": "fl oz",
+          "priceUSD": 40.5,
+          "url": "https://mountainroseherbs.com/vitamin-e-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic Vitamin E Oil; page states mixed tocopherols from non-GMO soy. Confirm T-50 (50%) concentration on the COA — not labeled T-50 on the page."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 4,
+          "sizeUnit": "fl oz",
+          "priceUSD": 61.25,
+          "url": "https://mountainroseherbs.com/vitamin-e-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Mixed tocopherols; T-50 concentration not stated on the page."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 8,
+          "sizeUnit": "fl oz",
+          "priceUSD": 112.0,
+          "url": "https://mountainroseherbs.com/vitamin-e-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Mixed tocopherols; T-50 concentration not stated on the page."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 173.0,
+          "url": "https://mountainroseherbs.com/vitamin-e-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Mixed tocopherols; T-50 concentration not stated on the page."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 64,
+          "sizeUnit": "fl oz",
+          "priceUSD": 557.5,
+          "url": "https://mountainroseherbs.com/vitamin-e-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Mixed tocopherols; T-50 concentration not stated on the page."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 128,
+          "sizeUnit": "fl oz",
+          "priceUSD": 1063.0,
+          "url": "https://mountainroseherbs.com/vitamin-e-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 1 gal. Mixed tocopherols; T-50 concentration not stated on the page."
+        }
+      ],
+      "notes": "Bramble Berry’s Vitamin E Oil is labeled Vitamin E Acetate USP and is omitted. Bulk Apothecary lists tocopheryl acetate, not T-50, and is omitted."
+    },
+    {
+      "materialName": "Peppermint Essential Oil",
+      "inci": "Mentha Piperita (Peppermint) Oil",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "fl oz",
+          "priceUSD": 22.24,
+          "url": "https://www.wholesalesuppliesplus.com/products/peppermint-natural-eo-certified-100-pure-712",
+          "checkedDate": "2026-12-02",
+          "notes": "Peppermint (Natural) EO 712. Confirm Mentha piperita vs arvensis on the batch COA."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 4,
+          "sizeUnit": "fl oz",
+          "priceUSD": 27.31,
+          "url": "https://www.wholesalesuppliesplus.com/products/peppermint-natural-eo-certified-100-pure-712",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 8,
+          "sizeUnit": "fl oz",
+          "priceUSD": 53.54,
+          "url": "https://www.wholesalesuppliesplus.com/products/peppermint-natural-eo-certified-100-pure-712",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 63.56,
+          "url": "https://www.wholesalesuppliesplus.com/products/peppermint-natural-eo-certified-100-pure-712",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 32,
+          "sizeUnit": "fl oz",
+          "priceUSD": 115.56,
+          "url": "https://www.wholesalesuppliesplus.com/products/peppermint-natural-eo-certified-100-pure-712",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 32 fl oz (2 × 16 fl oz)."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 33,
+          "sizeUnit": "lb",
+          "priceUSD": 1750.86,
+          "url": "https://www.wholesalesuppliesplus.com/products/peppermint-natural-eo-certified-100-pure-712",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 5.2,
+          "url": "https://www.bulkapothecary.com/essential-oils/peppermint-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Supreme (Mentha piperita) option, not Japan/arvensis. BA small EO sizes labeled oz on a weight ladder to 5 lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 11.45,
+          "url": "https://www.bulkapothecary.com/essential-oils/peppermint-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Supreme (Mentha piperita)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 16,
+          "sizeUnit": "oz",
+          "priceUSD": 37.88,
+          "url": "https://www.bulkapothecary.com/essential-oils/peppermint-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Supreme (Mentha piperita)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 151.3,
+          "url": "https://www.bulkapothecary.com/essential-oils/peppermint-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Supreme ($30.26/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 25,
+          "sizeUnit": "lb",
+          "priceUSD": 601.25,
+          "url": "https://www.bulkapothecary.com/essential-oils/peppermint-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Supreme ($24.05/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 400,
+          "sizeUnit": "lb",
+          "priceUSD": 8600.0,
+          "url": "https://www.bulkapothecary.com/essential-oils/peppermint-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Supreme ($21.50/lb after discount)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 4.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/peppermint-essential-oil---1st-distill/V000065.html",
+          "checkedDate": "2026-12-02",
+          "notes": "Peppermint Essential Oil - 1st Distill, trial size (0.50 oz)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1.75,
+          "sizeUnit": "oz",
+          "priceUSD": 10.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/peppermint-essential-oil---1st-distill/V000065.html",
+          "checkedDate": "2026-12-02",
+          "notes": "1st Distill."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 3.5,
+          "sizeUnit": "oz",
+          "priceUSD": 16.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/peppermint-essential-oil---1st-distill/V000065.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 7,
+          "sizeUnit": "oz",
+          "priceUSD": 31.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/peppermint-essential-oil---1st-distill/V000065.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 15,
+          "sizeUnit": "oz",
+          "priceUSD": 65.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/peppermint-essential-oil---1st-distill/V000065.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 349.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/peppermint-essential-oil---1st-distill/V000065.html",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 0.5,
+          "sizeUnit": "fl oz",
+          "priceUSD": 13.75,
+          "url": "https://mountainroseherbs.com/peppermint-essential-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic; page states steam-distilled Mentha piperita."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 1,
+          "sizeUnit": "fl oz",
+          "priceUSD": 18.0,
+          "url": "https://mountainroseherbs.com/peppermint-essential-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 4,
+          "sizeUnit": "fl oz",
+          "priceUSD": 57.75,
+          "url": "https://mountainroseherbs.com/peppermint-essential-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 177.0,
+          "url": "https://mountainroseherbs.com/peppermint-essential-oil",
+          "checkedDate": "2026-12-02"
+        }
+      ],
+      "notes": "BA Japan (Mentha arvensis) options on the same page are omitted so this material stays Mentha piperita."
+    },
+    {
+      "materialName": "Lavender Essential Oil",
+      "inci": "Lavandula Angustifolia (Lavender) Oil",
+      "shelfLifeMonths": 24,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "fl oz",
+          "priceUSD": 13.39,
+          "url": "https://www.wholesalesuppliesplus.com/products/lavender-40-42-eo-certified-100-pure-139",
+          "checkedDate": "2026-12-02",
+          "notes": "Lavender 40/42 standardized blend of lavender and lavandin (40% linalool / 42% linalyl acetate), not single-origin L. angustifolia."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 4,
+          "sizeUnit": "fl oz",
+          "priceUSD": 20.35,
+          "url": "https://www.wholesalesuppliesplus.com/products/lavender-40-42-eo-certified-100-pure-139",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 8,
+          "sizeUnit": "fl oz",
+          "priceUSD": 36.15,
+          "url": "https://www.wholesalesuppliesplus.com/products/lavender-40-42-eo-certified-100-pure-139",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 46.91,
+          "url": "https://www.wholesalesuppliesplus.com/products/lavender-40-42-eo-certified-100-pure-139",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 32,
+          "sizeUnit": "fl oz",
+          "priceUSD": 63.77,
+          "url": "https://www.wholesalesuppliesplus.com/products/lavender-40-42-eo-certified-100-pure-139",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend, sold as 32 fl oz (2 × 16 fl oz)."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 33,
+          "sizeUnit": "lb",
+          "priceUSD": 1009.72,
+          "url": "https://www.wholesalesuppliesplus.com/products/lavender-40-42-eo-certified-100-pure-139",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 5.58,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Bulgarian grade (typically L. angustifolia); confirm botanical on the COA. Not the 40/42 option."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 12.95,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Bulgarian."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 16,
+          "sizeUnit": "oz",
+          "priceUSD": 45.76,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Bulgarian."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 190.7,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Bulgarian ($38.14/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 25,
+          "sizeUnit": "lb",
+          "priceUSD": 765.25,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Bulgarian ($30.61/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 400,
+          "sizeUnit": "lb",
+          "priceUSD": 11060.0,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "Bulgarian ($27.65/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 9.53,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "French grade."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 27.06,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "French grade."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 16,
+          "sizeUnit": "oz",
+          "priceUSD": 117.71,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "French grade."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 545.44,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "French grade ($109.09/lb)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 25,
+          "sizeUnit": "lb",
+          "priceUSD": 2245.25,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "French grade ($89.81/lb after discount)."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 400,
+          "sizeUnit": "lb",
+          "priceUSD": 33090.4,
+          "url": "https://www.bulkapothecary.com/essential-oils/lavender-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "French grade ($82.73/lb after discount)."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 4.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/lavender-40%2F42-essential-oil/V000090.html",
+          "checkedDate": "2026-12-02",
+          "notes": "Lavender 40/42 essential oil, trial size. Standardized blend, not single-origin L. angustifolia."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 1.75,
+          "sizeUnit": "oz",
+          "priceUSD": 11.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/lavender-40%2F42-essential-oil/V000090.html",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 3.5,
+          "sizeUnit": "oz",
+          "priceUSD": 18.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/lavender-40%2F42-essential-oil/V000090.html",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 7,
+          "sizeUnit": "oz",
+          "priceUSD": 31.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/lavender-40%2F42-essential-oil/V000090.html",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 15,
+          "sizeUnit": "oz",
+          "priceUSD": 60.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/lavender-40%2F42-essential-oil/V000090.html",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 277.99,
+          "url": "https://www.brambleberry.com/shop-by-product/scents/essential-oils/lavender-40%2F42-essential-oil/V000090.html",
+          "checkedDate": "2026-12-02",
+          "notes": "40/42 blend."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 0.5,
+          "sizeUnit": "fl oz",
+          "priceUSD": 16.25,
+          "url": "https://mountainroseherbs.com/lavender-essential-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Organic Lavender Essential Oil."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 1,
+          "sizeUnit": "fl oz",
+          "priceUSD": 22.5,
+          "url": "https://mountainroseherbs.com/lavender-essential-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 4,
+          "sizeUnit": "fl oz",
+          "priceUSD": 71.25,
+          "url": "https://mountainroseherbs.com/lavender-essential-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 217.5,
+          "url": "https://mountainroseherbs.com/lavender-essential-oil",
+          "checkedDate": "2026-12-02"
+        }
+      ],
+      "notes": "BA 40/42 and Population grades on the same lavender page are omitted; Bulgarian and French are listed as the angustifolia-style options. WSP and Bramble Berry quotes are 40/42 blends and are flagged in pack notes."
+    },
+    {
+      "materialName": "Sweet Orange Essential Oil",
+      "inci": "Citrus Aurantium Dulcis (Orange) Peel Oil",
+      "shelfLifeMonths": 12,
+      "shelfLifeEstimated": true,
+      "packs": [
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 2,
+          "sizeUnit": "fl oz",
+          "priceUSD": 8.06,
+          "url": "https://www.wholesalesuppliesplus.com/products/orange-sweet-eo-certified-100-pure-134",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 4,
+          "sizeUnit": "fl oz",
+          "priceUSD": 9.95,
+          "url": "https://www.wholesalesuppliesplus.com/products/orange-sweet-eo-certified-100-pure-134",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 8,
+          "sizeUnit": "fl oz",
+          "priceUSD": 17.95,
+          "url": "https://www.wholesalesuppliesplus.com/products/orange-sweet-eo-certified-100-pure-134",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 16.67,
+          "url": "https://www.wholesalesuppliesplus.com/products/orange-sweet-eo-certified-100-pure-134",
+          "checkedDate": "2026-12-02",
+          "notes": "16 fl oz was listed cheaper than the 8 fl oz pack on 2026-12-02; recorded as shown."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 32,
+          "sizeUnit": "fl oz",
+          "priceUSD": 31.67,
+          "url": "https://www.wholesalesuppliesplus.com/products/orange-sweet-eo-certified-100-pure-134",
+          "checkedDate": "2026-12-02",
+          "notes": "Sold as 32 fl oz (2 × 16 fl oz)."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 33,
+          "sizeUnit": "lb",
+          "priceUSD": 501.49,
+          "url": "https://www.wholesalesuppliesplus.com/products/orange-sweet-eo-certified-100-pure-134",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 4.29,
+          "url": "https://www.bulkapothecary.com/orange-sweet-essential-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "BA small EO sizes labeled oz on a weight ladder to 5 lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 8.26,
+          "url": "https://www.bulkapothecary.com/orange-sweet-essential-oil/",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 16,
+          "sizeUnit": "oz",
+          "priceUSD": 22.2,
+          "url": "https://www.bulkapothecary.com/orange-sweet-essential-oil/",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 5,
+          "sizeUnit": "lb",
+          "priceUSD": 74.7,
+          "url": "https://www.bulkapothecary.com/orange-sweet-essential-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$14.94/lb."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 25,
+          "sizeUnit": "lb",
+          "priceUSD": 283.46,
+          "url": "https://www.bulkapothecary.com/orange-sweet-essential-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$11.34/lb after discount."
+        },
+        {
+          "supplierId": "bulk-apothecary",
+          "sizeValue": 400,
+          "sizeUnit": "lb",
+          "priceUSD": 3861.0,
+          "url": "https://www.bulkapothecary.com/orange-sweet-essential-oil/",
+          "checkedDate": "2026-12-02",
+          "notes": "$9.65/lb after discount."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 0.5,
+          "sizeUnit": "fl oz",
+          "priceUSD": 10.5,
+          "url": "https://mountainroseherbs.com/sweet-orange-oil",
+          "checkedDate": "2026-12-02",
+          "notes": "Sweet Orange Oil."
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 1,
+          "sizeUnit": "fl oz",
+          "priceUSD": 12.0,
+          "url": "https://mountainroseherbs.com/sweet-orange-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 4,
+          "sizeUnit": "fl oz",
+          "priceUSD": 39.75,
+          "url": "https://mountainroseherbs.com/sweet-orange-oil",
+          "checkedDate": "2026-12-02"
+        },
+        {
+          "supplierId": "mountain-rose-herbs",
+          "sizeValue": 16,
+          "sizeUnit": "fl oz",
+          "priceUSD": 123.0,
+          "url": "https://mountainroseherbs.com/sweet-orange-oil",
+          "checkedDate": "2026-12-02"
+        }
+      ],
+      "notes": "No Bramble Berry sweet-orange essential oil product was verified today (Orange 10X is a different concentrate and was not quoted)."
+    },
+    {
+      "materialName": "0.15 oz Twist-Up Lip Balm Tubes with Caps",
+      "inci": "n/a (packaging)",
+      "shelfLifeMonths": 0,
+      "shelfLifeEstimated": false,
+      "packs": [
+        {
+          "supplierId": "sks-bottle",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 24.48,
+          "url": "https://www.sks-bottle.com/product/304435.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 144,
+          "notes": "Stock #0805-36, 144/bag, white PP tubes with white friction-fit caps included."
+        },
+        {
+          "supplierId": "sks-bottle",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 7.68,
+          "url": "https://www.sks-bottle.com/product/304435.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 24,
+          "notes": "Stock #0805-36SP, 24/bag, caps included."
+        },
+        {
+          "supplierId": "sks-bottle",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 350.0,
+          "url": "https://www.sks-bottle.com/product/304435.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 2500,
+          "notes": "Stock #0805-36B, 2500/cs, caps included."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 2.49,
+          "url": "https://www.brambleberry.com/shop-by-product/packaging/jars/lip-balm-tube---white/V001068.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 10,
+          "notes": "White lip balm tubes, page states capacity 0.15 oz; caps included. 10-pack."
+        },
+        {
+          "supplierId": "bramble-berry",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 9.49,
+          "url": "https://www.brambleberry.com/shop-by-product/packaging/jars/lip-balm-tube---white/V001068.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 50,
+          "notes": "White lip balm tubes, 0.15 oz capacity; caps included. 50-pack."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 14.8,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-15-oz-white-lip-tube-cap-oval",
+          "checkedDate": "2026-12-02",
+          "packQty": 12,
+          "notes": "0.15 oz White Lip Tube & Cap - Oval; caps included. 12 sets."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 37.35,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-15-oz-white-lip-tube-cap-oval",
+          "checkedDate": "2026-12-02",
+          "packQty": 48,
+          "notes": "White oval tubes with caps, 48 sets."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 74.15,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-15-oz-white-lip-tube-cap-oval",
+          "checkedDate": "2026-12-02",
+          "packQty": 100,
+          "notes": "White oval tubes with caps, 100 sets."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 6288.15,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-15-oz-white-lip-tube-cap-oval",
+          "checkedDate": "2026-12-02",
+          "packQty": 10000,
+          "notes": "White oval tubes with caps, 10,000 pc."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 6.3,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-15-oz-natural-lip-tube-cap-oval",
+          "checkedDate": "2026-12-02",
+          "packQty": 12,
+          "notes": "0.15 oz Natural Lip Tube & Cap - Oval; caps included. 12 sets."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 21.9,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-15-oz-natural-lip-tube-cap-oval",
+          "checkedDate": "2026-12-02",
+          "packQty": 48,
+          "notes": "Natural oval tubes with caps, 48 sets."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 36.62,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-15-oz-natural-lip-tube-cap-oval",
+          "checkedDate": "2026-12-02",
+          "packQty": 100,
+          "notes": "Natural oval tubes with caps, 100 sets."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.15,
+          "sizeUnit": "oz",
+          "priceUSD": 772.83,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-15-oz-natural-lip-tube-cap-oval",
+          "checkedDate": "2026-12-02",
+          "packQty": 2500,
+          "notes": "Natural oval tubes with caps, 2,500 sets."
+        }
+      ],
+      "notes": "Shelf life is not applicable to empty packaging (shelfLifeMonths 0). sizeValue/sizeUnit are the container fill size; packQty is the count per quoted pack. WSP ‘ITEM | 1 pc’ placeholder variants (priced the same as or above a 12-pack) were omitted."
+    },
+    {
+      "materialName": "0.25 oz Lip Balm Tins with Lids",
+      "inci": "n/a (packaging)",
+      "shelfLifeMonths": 0,
+      "shelfLifeEstimated": false,
+      "packs": [
+        {
+          "supplierId": "sks-bottle",
+          "sizeValue": 0.25,
+          "sizeUnit": "oz",
+          "priceUSD": 192.38,
+          "url": "https://www.sks-bottle.com/product/7732.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 144,
+          "notes": "Stock #5562-01, 144/cs, 1/4 oz flat metal tins with rolled-edge covers (lids) included. Page unit cost $1.3360."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.25,
+          "sizeUnit": "oz",
+          "priceUSD": 24.95,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-25-oz-lip-slide-tin-set-black",
+          "checkedDate": "2026-12-02",
+          "packQty": 24,
+          "notes": "0.25 oz black lip slide tin sets; lids included. 24 sets. Slide-tin style, not a classic round pot."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.25,
+          "sizeUnit": "oz",
+          "priceUSD": 45.95,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-25-oz-lip-slide-tin-set-black",
+          "checkedDate": "2026-12-02",
+          "packQty": 48,
+          "notes": "Black lip slide tin sets with lids, 48 sets."
+        },
+        {
+          "supplierId": "wholesale-supplies-plus",
+          "sizeValue": 0.25,
+          "sizeUnit": "oz",
+          "priceUSD": 800.42,
+          "url": "https://www.wholesalesuppliesplus.com/products/0-25-oz-lip-slide-tin-set-black",
+          "checkedDate": "2026-12-02",
+          "packQty": 1296,
+          "notes": "Black lip slide tin sets with lids, 1,296 sets."
+        }
+      ],
+      "notes": "Empty packaging. WSP 1 pc placeholder variant omitted."
+    },
+    {
+      "materialName": "0.5 oz Lip Balm Tins with Lids",
+      "inci": "n/a (packaging)",
+      "shelfLifeMonths": 0,
+      "shelfLifeEstimated": false,
+      "packs": [
+        {
+          "supplierId": "sks-bottle",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 228.96,
+          "url": "https://www.sks-bottle.com/product/7734.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 144,
+          "notes": "Stock #5562-02, 144/cs, 1/2 oz flat metal tins with rolled-edge covers (lids) included."
+        },
+        {
+          "supplierId": "sks-bottle",
+          "sizeValue": 0.5,
+          "sizeUnit": "oz",
+          "priceUSD": 32.28,
+          "url": "https://www.sks-bottle.com/product/7734.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 12,
+          "notes": "Stock #5562-02SP, 12/bag, lids included."
+        }
+      ],
+      "notes": "Empty packaging. No Bramble Berry, Bulk Apothecary, WSP, or Mountain Rose Herbs 0.5 oz tin pack was verified today."
+    },
+    {
+      "materialName": "2 oz Lotion Jars with Lids",
+      "inci": "n/a (packaging)",
+      "shelfLifeMonths": 0,
+      "shelfLifeEstimated": false,
+      "packs": [
+        {
+          "supplierId": "sks-bottle",
+          "sizeValue": 2,
+          "sizeUnit": "oz",
+          "priceUSD": 27.36,
+          "url": "https://www.sks-bottle.com/product/4192.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 48,
+          "notes": "Stock #0605-54, 48/bag, 2 oz clear PET straight-sided jars with white PE-lined dome caps included."
+        }
+      ],
+      "notes": "Empty packaging. Only SKS was verified for this jar size today."
+    },
+    {
+      "materialName": "4 oz Lotion Jars with Lids",
+      "inci": "n/a (packaging)",
+      "shelfLifeMonths": 0,
+      "shelfLifeEstimated": false,
+      "packs": [
+        {
+          "supplierId": "sks-bottle",
+          "sizeValue": 4,
+          "sizeUnit": "oz",
+          "priceUSD": 18.48,
+          "url": "https://www.sks-bottle.com/product/4142.html",
+          "checkedDate": "2026-12-02",
+          "packQty": 24,
+          "notes": "Stock #0605-41, 24/bag, 4 oz clear PET straight-sided jars with black smooth lined plastic dome caps included."
+        }
+      ],
+      "notes": "Empty packaging. Only SKS was verified for this jar size today."
+    }
+  ],
+  "gaps": [
+    "Geogard ECT / Preservative Eco: no live pack found at Bramble Berry, Bulk Apothecary, Wholesale Supplies Plus, or Mountain Rose Herbs on 2026-12-02.",
+    "Distilled water: not sold as a specialty raw material by the five named suppliers; grocery/retail only.",
+    "Olivem 1000 and Ritamulse SCG: pack prices verified only at Wholesale Supplies Plus.",
+    "Optiphen Plus: branded packs verified only at Bramble Berry.",
+    "Vitamin E T-50: Bramble Berry and Bulk Apothecary listings are tocopheryl acetate (omitted). Mountain Rose Herbs sells mixed tocopherols but does not label the concentration as T-50.",
+    "Sweet almond oil: no clean Mountain Rose Herbs product-page pack list (catalog landing page only).",
+    "Sweet orange essential oil: no verified Bramble Berry product (Orange 10X is a different concentrate and was not quoted).",
+    "Deodorized cocoa butter: Mountain Rose Herbs cocoa butter wafers are explicitly not deodorized and were omitted.",
+    "0.5 oz lip balm tins: only SKS packs were verified.",
+    "2 oz and 4 oz lotion jars: only SKS packs were verified (lids/caps included).",
+    "Flat ground shipping to Deming, WA 98244 is not published as a dollar amount for Bramble Berry, Bulk Apothecary, Mountain Rose Herbs, or SKS (below the $275 free-shipping threshold); those flatShippingUSD values are null and must be calculated at checkout.",
+    "Bramble Berry has no general free-shipping threshold; rewards-tier free shipping ($150 Artisan / $99 Expert) is noted but not used as the standard threshold.",
+    "Some very large BA freight/truckload rows were marked 'call for quote' and omitted.",
+    "The BalmBench GitHub repo seed (src/data/starter-sourcing.json via src/domain/seed.ts) contains the same 18 ingredients and 5 containers; no additional raw materials were found."
+  ]
+}

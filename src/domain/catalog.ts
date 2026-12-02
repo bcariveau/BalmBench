@@ -1,10 +1,42 @@
-import type { BulkPrice, Container, ContainerLot, Ingredient, IngredientLot, MeasureUnit } from "../types";
-import { displayToGrams } from "./units";
+import type { BulkPrice, Container, ContainerLot, Ingredient, IngredientLot, MeasureUnit, PurchaseOption, StockAmount } from "../types";
+import { displayToGrams, densityGPerMl } from "./units";
 
-export function effectiveCostPerG(ingredient: Pick<Ingredient, "bulk">): number | null {
-  const { packSizeG, priceUsd } = ingredient.bulk;
-  if (packSizeG > 0 && Number.isFinite(priceUsd)) return priceUsd / packSizeG;
+export function optionGrams(option: Pick<PurchaseOption, "sizeValue" | "sizeUnit">, density = 1): number {
+  return displayToGrams(option.sizeValue, option.sizeUnit, density);
+}
+
+export function optionCostPerG(option: PurchaseOption, density = 1): number | null {
+  const grams = optionGrams(option, density);
+  if (grams > 0 && Number.isFinite(option.priceUSD)) return option.priceUSD / grams;
   return null;
+}
+
+/** Cheapest pack by cost per gram. Shortage costing uses this the way v2 used the single bulk price. */
+export function primaryOption(ingredient: { purchaseOptions?: PurchaseOption[]; category?: string }): PurchaseOption | null {
+  const options = ingredient.purchaseOptions ?? [];
+  const density = densityGPerMl(ingredient.category) ?? 1;
+  let best: PurchaseOption | null = null;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (const option of options) {
+    const cost = optionCostPerG(option, density);
+    if (cost == null) continue;
+    if (cost < bestCost) {
+      best = option;
+      bestCost = cost;
+    }
+  }
+  return best ?? options[0] ?? null;
+}
+
+export function effectiveCostPerG(ingredient: { purchaseOptions?: PurchaseOption[]; category?: string }): number | null {
+  const option = primaryOption(ingredient);
+  if (!option) return null;
+  return optionCostPerG(option, densityGPerMl(ingredient.category) ?? 1);
+}
+
+export function minStockGrams(ingredient: { minStock?: StockAmount; category?: string }): number {
+  if (!ingredient.minStock) return 0;
+  return displayToGrams(ingredient.minStock.value, ingredient.minStock.unit, densityGPerMl(ingredient.category) ?? 1);
 }
 
 export function effectiveUnitCost(container: Pick<Container, "bulk">): number | null {

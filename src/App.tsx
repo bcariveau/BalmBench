@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactElement } from "react";
 import { buildBundle, summarizeBundle } from "./domain/gist";
 import { todayISO } from "./domain/format";
 import { useStore } from "./state/Store";
-import { downloadJson, IconBeaker, IconBook, IconBoxes, IconCloud, IconGear, IconMoon, IconSearch, IconSun, IconTag } from "./ui/bits";
+import { downloadJson, IconBeaker, IconBook, IconBoxes, IconCart, IconCloud, IconGear, IconMoon, IconSearch, IconSun, IconTag } from "./ui/bits";
 import { useRoute, type TabName } from "./ui/router";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { BatchView } from "./views/BatchView";
 import { CostingView } from "./views/CostingView";
 import { InventoryView } from "./views/InventoryView";
 import { RecipesView } from "./views/RecipesView";
+import { ReorderView } from "./views/ReorderView";
 import { TraceView } from "./views/TraceView";
 
 const TABS: { id: TabName; label: string; icon: () => ReactElement }[] = [
@@ -17,6 +18,7 @@ const TABS: { id: TabName; label: string; icon: () => ReactElement }[] = [
   { id: "inventory", label: "Inventory", icon: IconBoxes },
   { id: "costing", label: "Costing", icon: IconTag },
   { id: "trace", label: "Trace", icon: IconSearch },
+  { id: "reorder", label: "Reorder", icon: IconCart },
 ];
 
 export function App() {
@@ -34,6 +36,7 @@ export function App() {
       inventory: "Inventory",
       costing: "Costing",
       trace: "Trace",
+      reorder: "Reorder",
     };
     document.title = `BalmBench · ${titles[route.tab]}`;
   }, [route.tab]);
@@ -84,6 +87,7 @@ export function App() {
           {route.tab === "inventory" ? <InventoryView segment={route.segment} /> : null}
           {route.tab === "costing" ? <CostingView /> : null}
           {route.tab === "trace" ? <TraceView kind={route.traceKind} id={route.traceId} /> : null}
+          {route.tab === "reorder" ? <ReorderView /> : null}
         </main>
       </div>
       <nav className="tabbar no-print" aria-label="Primary">

@@ -11,11 +11,16 @@ import type {
   PhWindow,
   PreferredBatch,
   ProductType,
+  PurchaseOption,
+  Supplier,
 } from "../types";
+import packSizes from "../data/pack-sizes.json";
 import { stamp } from "./format";
+import { applySourcingImport, parseSourcingFile } from "./sourcingImport";
+import { blankSupplier, supplierIdFromName, UNKNOWN_SUPPLIER_ID, unknownSupplier } from "./suppliers";
 import { inferEntry } from "./units";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const STORAGE_KEY = "balmbench.v1";
 
 interface RawQuote {
@@ -102,21 +107,35 @@ function cheapestQuote(quotes: RawQuote[] | undefined, cost: (quote: RawQuote) =
   return best?.quote ?? quotes?.[0] ?? null;
 }
 
-function ingredientBulk(raw: RawIngredient): BulkPrice {
+function ensureSeedSupplier(suppliers: Map<string, Supplier>, name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    if (!suppliers.has(UNKNOWN_SUPPLIER_ID)) suppliers.set(UNKNOWN_SUPPLIER_ID, unknownSupplier());
+    return UNKNOWN_SUPPLIER_ID;
+  }
+  const existing = [...suppliers.values()].find((supplier) => supplier.name.trim().toLowerCase() === trimmed.toLowerCase());
+  if (existing) return existing.id;
+  const id = supplierIdFromName(trimmed);
+  suppliers.set(id, blankSupplier(id, trimmed));
+  return id;
+}
+
+function ingredientPack(raw: RawIngredient, suppliers: Map<string, Supplier>): PurchaseOption[] {
   const quote = cheapestQuote(raw.quotes, (item) => item.costPerG ?? (item.packSizeG ? item.priceUsd / item.packSizeG : Number.POSITIVE_INFINITY));
-  const packSizeG = quote?.packSizeG ?? 0;
-  const entry = inferEntry(quote?.packLabel ?? "", packSizeG);
-  return {
-    supplier: quote?.supplier ?? "",
-    packLabel: quote?.packLabel ?? "",
-    packSizeG,
-    packQty: 0,
-    priceUsd: quote?.priceUsd ?? 0,
-    url: quote?.url ?? "",
-    checkedDate: quote?.checkedDate ?? "",
-    entryAmount: entry.amount,
-    entryUnit: entry.unit,
-  };
+  if (!quote) return [];
+  const packSizeG = quote.packSizeG ?? 0;
+  const entry = inferEntry(quote.packLabel ?? "", packSizeG);
+  return [
+    {
+      id: `${raw.id}-pack`,
+      supplierId: ensureSeedSupplier(suppliers, quote.supplier ?? ""),
+      sizeValue: entry.amount,
+      sizeUnit: entry.unit,
+      priceUSD: quote.priceUsd ?? 0,
+      url: quote.url ?? "",
+      checkedDate: quote.checkedDate ?? "",
+    },
+  ];
 }
 
 function containerBulk(raw: RawContainer): BulkPrice {
@@ -135,7 +154,7 @@ function containerBulk(raw: RawContainer): BulkPrice {
   };
 }
 
-export function mapIngredient(raw: RawIngredient): Ingredient {
+export function mapIngredient(raw: RawIngredient, suppliers: Map<string, Supplier> = new Map()): Ingredient {
   return {
     id: raw.id,
     name: raw.name,
@@ -154,7 +173,8 @@ export function mapIngredient(raw: RawIngredient): Ingredient {
     phototoxic: raw.phototoxic ?? null,
     notes: raw.notes ?? "",
     pricingStatus: raw.pricingStatus,
-    bulk: ingredientBulk(raw),
+    purchaseOptions: ingredientPack(raw, suppliers),
+    minStock: { value: 0, unit: "g" },
     reorderThresholdG: 0,
   };
 }
@@ -236,9 +256,12 @@ export function defaultSettings(now = stamp()): AppState["settings"] {
 }
 
 export function createSeedState(now = stamp()): AppState {
-  return {
+  const suppliers = new Map<string, Supplier>();
+  const ingredients = seed.ingredients.map((item) => mapIngredient(item, suppliers));
+  const base: AppState = {
     schemaVersion: SCHEMA_VERSION,
-    ingredients: seed.ingredients.map((item) => mapIngredient(item)),
+    suppliers: [...suppliers.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    ingredients,
     containers: seed.containers.map((item) => mapContainer(item)),
     formulas: seed.starterFormulas.map((item) => mapFormula(item, now)),
     ingredientLots: [],
@@ -247,6 +270,18 @@ export function createSeedState(now = stamp()): AppState {
     caveats: [...seed.caveats],
     settings: defaultSettings(now),
   };
+  return mergeBundledCatalog(base);
+}
+
+/** First run and an empty supplier catalog both start from the bundled pack file. */
+export function mergeBundledCatalog(state: AppState): AppState {
+  const parsed = parseSourcingFile(packSizes);
+  if (!parsed.ok) return state;
+  return applySourcingImport(state, parsed.file).state;
+}
+
+export function catalogIsEmpty(state: AppState): boolean {
+  return state.suppliers.length === 0 && state.ingredients.every((item) => item.purchaseOptions.length === 0);
 }
 
 export function blankVersion(partial?: Partial<FormulaVersion>): FormulaVersion {

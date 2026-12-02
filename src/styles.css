@@ -113,7 +113,7 @@ a { color: var(--sage-deep); }
   left: 0; right: 0; bottom: 0;
   z-index: 25;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -129,8 +129,9 @@ a { color: var(--sage-deep); }
   text-decoration: none;
   color: var(--muted);
   border-radius: 14px;
-  padding: 4px 2px;
-  font-size: 13px;
+  padding: 4px 0;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .tab svg, .side-link svg, .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tab[aria-current="page"], .side-link[aria-current="page"] { color: var(--sage-deep); background: color-mix(in srgb, var(--sage) 16%, transparent); }
@@ -144,7 +145,7 @@ a { color: var(--sage-deep); }
     padding: 18px 12px 24px;
     border-right: 1px solid var(--line);
   }
-  .side-link { flex-direction: row; justify-content: flex-start; gap: 10px; font-size: 0.98rem; padding: 0 12px; }
+  .side-link { flex-direction: row; justify-content: flex-start; gap: 10px; font-size: 0.98rem; padding: 0 12px; white-space: nowrap; }
   .side-spacer { flex: 1; }
   .main { padding: 28px 32px 64px; max-width: none; }
 }
@@ -425,6 +426,33 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
+.pack-list { display: grid; gap: 8px; }
+.pack-row {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.pack-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pack-grid .span-2 { grid-column: 1 / -1; }
+.order-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.order-line .muted { grid-column: 1 / -1; }
+.kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kpi-row .card { padding: 10px; }
+.kpi-row .kpi b { font-size: 1.05rem; }
+.sourcing-preview { flex: 1 0 100%; }
 .batch-size { display: grid; gap: 10px; }
 .compare-grid { display: grid; gap: 10px; }
 @media (min-width: 800px) {

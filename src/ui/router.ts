@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type TabName = "recipes" | "batch" | "inventory" | "costing" | "trace";
+export type TabName = "recipes" | "batch" | "inventory" | "costing" | "trace" | "reorder";
 export type InventorySegment = "raw" | "containers" | "finished" | "catalog";
 
 export interface BatchPrefill {
@@ -45,6 +45,7 @@ export function parseHash(hash: string): Route {
   if (tab === "batch") return { tab, segment: "raw", batch };
   if (tab === "inventory") return { tab, segment, batch };
   if (tab === "costing") return { tab: "costing", segment: "raw", batch };
+  if (tab === "reorder") return { tab: "reorder", segment: "raw", batch };
   if (tab === "trace") {
     const kind = a === "batch" || a === "ingredient" || a === "container" ? a : undefined;
     return { tab, segment: "raw", traceKind: kind, traceId: b ? decodeURIComponent(b) : undefined, batch };
