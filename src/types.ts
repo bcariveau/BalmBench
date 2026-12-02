@@ -27,7 +27,7 @@ export interface MaxSafePct {
   notes?: string;
 }
 
-/** One current bulk purchase. Cost per gram or per container is price ÷ pack size. */
+/** One current bulk purchase. Cost per gram or per container is price ÷ pack size. Containers still use this. */
 export interface BulkPrice {
   supplier: string;
   packLabel: string;
@@ -43,6 +43,34 @@ export interface BulkPrice {
   entryUnit: MeasureUnit;
 }
 
+/** A vendor the bench can order raw materials from. Shipping is a flat fee unless the subtotal reaches the free-shipping threshold. */
+export interface Supplier {
+  id: string;
+  name: string;
+  flatShippingUSD: number;
+  /** Null when the supplier never waives shipping. */
+  freeShippingThresholdUSD: number | null;
+  notes: string;
+  sourceUrl: string;
+}
+
+/** One purchasable pack of a raw material. Size is the amount the maker typed; grams come from the unit conversion. */
+export interface PurchaseOption {
+  id: string;
+  supplierId: string;
+  sizeValue: number;
+  sizeUnit: MeasureUnit;
+  priceUSD: number;
+  url: string;
+  checkedDate: string;
+}
+
+/** A stock target stored in the unit the maker entered. */
+export interface StockAmount {
+  value: number;
+  unit: MeasureUnit;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
@@ -52,12 +80,16 @@ export interface Ingredient {
   typicalUsagePct: UsageRange;
   maxSafePct: MaxSafePct;
   lipSafe: boolean;
-  shelfLifeMonths: number;
+  /** Null when the maker has not recorded a shelf life. */
+  shelfLifeMonths: number | null;
   phWindow: PhWindow | null;
   phototoxic: boolean | null;
   notes: string;
   pricingStatus?: string;
-  bulk: BulkPrice;
+  purchaseOptions: PurchaseOption[];
+  /** Stock to have left after the planned batches. */
+  minStock: StockAmount;
+  /** Gram equivalent of minStock, kept so older low-stock checks still read. */
   reorderThresholdG: number;
 }
 
@@ -193,7 +225,7 @@ export interface IngredientSnapshot {
   typicalUsagePct: UsageRange;
   maxSafePct: MaxSafePct;
   lipSafe: boolean;
-  shelfLifeMonths: number;
+  shelfLifeMonths: number | null;
   phWindow: PhWindow | null;
   phototoxic: boolean | null;
   notes: string;
@@ -254,6 +286,7 @@ export interface AppSettings {
 
 export interface AppState {
   schemaVersion: number;
+  suppliers: Supplier[];
   ingredients: Ingredient[];
   containers: Container[];
   formulas: Formula[];

@@ -4,6 +4,7 @@ import { formatWhen, todayISO } from "../domain/format";
 import { bundledSeed, createSeedState } from "../domain/seed";
 import { useStore } from "../state/Store";
 import { Badge, downloadJson, Field, Modal } from "./bits";
+import { SourcingImportButton } from "./SourcingImport";
 
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const { state, update, patchSettings, sync, saveError } = useStore();
@@ -121,6 +122,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             <button className="btn danger" type="button" onClick={() => setPendingReset(true)}>
               Reset to starter seed
             </button>
+            <SourcingImportButton />
           </div>
           {message ? <p className="banner danger">{message}</p> : null}
         </section>

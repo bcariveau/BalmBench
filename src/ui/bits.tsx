@@ -120,6 +120,14 @@ export function IconTag() {
     </svg>
   );
 }
+export function IconCart() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 6h2.2l1.4 9.2a1.5 1.5 0 0 0 1.5 1.3h8.4a1.5 1.5 0 0 0 1.5-1.2L20.5 8H7" />
+      <path d="M10 19.5h.01M17 19.5h.01" />
+    </svg>
+  );
+}
 export function IconSearch() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">

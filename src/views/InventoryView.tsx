@@ -4,18 +4,25 @@ import {
   effectiveCostPerG,
   effectiveUnitCost,
   ingredientOnHand,
+  minStockGrams,
   nearestExpiry,
+  optionGrams,
+  packPhrase,
+  primaryOption,
   proratePaid,
   recomputeBulk,
   unitCostFromPaid,
 } from "../domain/catalog";
 import { addMonths, categoryLabel, daysUntil, formatDay, money, todayISO, uid } from "../domain/format";
-import { densityGPerMl, displayToGrams, formatMass, formatQuantity, gramsToDisplay, isLiquidCategory, unitLabel, unitsFor } from "../domain/units";
+import { UNKNOWN_SUPPLIER_ID, unknownSupplier } from "../domain/suppliers";
+import { defaultEntryUnit, densityGPerMl, displayToGrams, formatMass, formatQuantity, gramsToDisplay, isLiquidCategory, unitLabel, unitsFor } from "../domain/units";
 import { useStore } from "../state/Store";
 import { LabelDialog } from "../ui/LabelDialog";
+import { SourcingImportButton } from "../ui/SourcingImport";
+import { SuppliersDialog } from "../ui/SuppliersDialog";
 import type { InventorySegment } from "../ui/router";
 import { navigate } from "../ui/router";
-import type { BulkPrice, CompletedBatch, Container, Ingredient, MeasureUnit, Phase } from "../types";
+import type { BulkPrice, CompletedBatch, Container, Ingredient, MeasureUnit, Phase, PurchaseOption } from "../types";
 
 const CATEGORIES = ["wax", "butter", "carrier_oil", "emulsifier", "preservative", "water", "antioxidant", "essential_oil", "hydrosol", "additive"];
 
@@ -29,7 +36,12 @@ export function InventoryView({ segment }: { segment: InventorySegment }) {
   return (
     <section>
       <div className="page-head">
-        <h1>Inventory</h1>
+        <div className="split">
+          <h1>Inventory</h1>
+          <a className="btn" href="#/reorder">
+            Reorder
+          </a>
+        </div>
         <p className="lede">On-hand stock, what it cost, and the next lot to expire.</p>
       </div>
       <div className="segment inventory-tabs" role="tablist">
@@ -54,7 +66,7 @@ function RawMaterials() {
   const [receiving, setReceiving] = useState(false);
   const [ingredientId, setIngredientId] = useState(state.ingredients[0]?.id ?? "");
   const ingredient = state.ingredients.find((item) => item.id === ingredientId);
-  const [form, setForm] = useState(() => blankReceipt(ingredient, system));
+  const [form, setForm] = useState(() => blankReceipt(ingredient, system, state.suppliers));
 
   return (
     <div className="stack">
@@ -63,7 +75,7 @@ function RawMaterials() {
         type="button"
         onClick={() => {
           setReceiving((value) => !value);
-          setForm(blankReceipt(ingredient, system));
+          setForm(blankReceipt(ingredient, system, state.suppliers));
         }}
       >
         Receive stock
@@ -74,7 +86,8 @@ function RawMaterials() {
           onSubmit={(event) => {
             event.preventDefault();
             if (!ingredient || form.qty <= 0 || !form.lotCode.trim()) return;
-            const grams = displayToGrams(form.qty, form.unit, densityGPerMl(ingredient.category) ?? 1);
+            const density = densityGPerMl(ingredient.category) ?? 1;
+            const grams = displayToGrams(form.qty, form.unit, density);
             const paidUsd = form.paid;
             mutate((current) => ({
               ...current,
@@ -89,7 +102,7 @@ function RawMaterials() {
                   paidUsd,
                   unitCostPerG: unitCostFromPaid(paidUsd, grams),
                   purchaseDate: form.purchase,
-                  expirationDate: form.expiration || addMonths(form.purchase, ingredient.shelfLifeMonths),
+                  expirationDate: form.expiration || (ingredient.shelfLifeMonths != null ? addMonths(form.purchase, ingredient.shelfLifeMonths) : ""),
                   notes: form.notes,
                 },
                 ...current.ingredientLots,
@@ -105,7 +118,7 @@ function RawMaterials() {
               onChange={(event) => {
                 const next = state.ingredients.find((item) => item.id === event.target.value);
                 setIngredientId(event.target.value);
-                setForm(blankReceipt(next, system));
+                setForm(blankReceipt(next, system, state.suppliers));
               }}
             >
               {state.ingredients.map((item) => (
@@ -129,7 +142,8 @@ function RawMaterials() {
               onChange={(event) => {
                 const qty = Number(event.target.value) || 0;
                 const grams = ingredient ? displayToGrams(qty, form.unit, densityGPerMl(ingredient.category) ?? 1) : 0;
-                const paid = form.paidTouched || !ingredient ? form.paid : proratePaid(grams, ingredient.bulk.packSizeG, ingredient.bulk.priceUsd);
+                const pack = ingredient ? primaryOption(ingredient) : null;
+                const paid = form.paidTouched || !ingredient || !pack ? form.paid : proratePaid(grams, optionGrams(pack, densityGPerMl(ingredient.category) ?? 1), pack.priceUSD);
                 setForm({ ...form, qty, paid });
               }}
             />
@@ -186,7 +200,10 @@ function RawMaterials() {
           const cost = effectiveCostPerG(item);
           const expiry = nearestExpiry(lots.map((lot) => ({ qty: lot.qtyRemainingG, expirationDate: lot.expirationDate })));
           const days = expiry ? daysUntil(expiry) : null;
-          const low = item.reorderThresholdG > 0 && onHand <= item.reorderThresholdG;
+          const threshold = minStockGrams(item);
+          const low = threshold > 0 && onHand <= threshold;
+          const pack = primaryOption(item);
+          const supplier = state.suppliers.find((row) => row.id === pack?.supplierId);
           const open = openId === item.id;
           return (
             <div key={item.id} className="inv-block">
@@ -206,24 +223,10 @@ function RawMaterials() {
               {open ? (
                 <div className="inv-detail">
                   <p className="muted">
-                    {item.bulk.packLabel || "No pack"} · {money(item.bulk.priceUsd)} · {formatMass(onHand, system)} on hand
+                    {pack ? `${packPhrase(pack.sizeValue, pack.sizeUnit)} · ${money(pack.priceUSD)}` : "No pack"}
+                    {supplier ? ` · ${supplier.name}` : ""} · {formatMass(onHand, system)} on hand
                   </p>
-                  <label className="field">
-                    <span>Reorder at ({system === "imperial" ? "oz" : "g"})</span>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.1"
-                      value={roundInput(gramsToDisplay(item.reorderThresholdG, system === "imperial" ? "oz" : "g"))}
-                      onChange={(event) => {
-                        const reorderThresholdG = displayToGrams(Number(event.target.value) || 0, system === "imperial" ? "oz" : "g");
-                        mutate((current) => ({
-                          ...current,
-                          ingredients: current.ingredients.map((row) => (row.id === item.id ? { ...row, reorderThresholdG } : row)),
-                        }));
-                      }}
-                    />
-                  </label>
+                  <MinStockFields ingredient={item} />
                   {lots.map((lot) => (
                     <div key={lot.id} className="stack">
                       <div className="split">
@@ -551,10 +554,12 @@ function Catalog() {
   const system = state.settings.unitSystem;
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [suppliersOpen, setSuppliersOpen] = useState(false);
   const needle = query.trim().toLowerCase();
-  const ingredients = state.ingredients.filter(
-    (item) => !needle || `${item.name} ${item.inciName} ${item.category} ${item.notes} ${item.bulk.supplier}`.toLowerCase().includes(needle),
-  );
+  const ingredients = state.ingredients.filter((item) => {
+    const suppliers = item.purchaseOptions.map((option) => state.suppliers.find((supplier) => supplier.id === option.supplierId)?.name ?? "").join(" ");
+    return !needle || `${item.name} ${item.inciName} ${item.category} ${item.notes} ${suppliers}`.toLowerCase().includes(needle);
+  });
   const containers = state.containers.filter((item) => !needle || `${item.name} ${item.type} ${item.notes} ${item.bulk.supplier}`.toLowerCase().includes(needle));
 
   return (
@@ -583,18 +588,24 @@ function Catalog() {
         >
           Add container
         </button>
+        <button className="btn" type="button" onClick={() => setSuppliersOpen(true)}>
+          Suppliers
+        </button>
+        <SourcingImportButton />
       </div>
       <div className="inv-list">
         {ingredients.map((item) => {
           const cost = effectiveCostPerG(item);
           const open = openId === item.id;
+          const pack = primaryOption(item);
+          const supplier = state.suppliers.find((row) => row.id === pack?.supplierId);
           return (
             <div key={item.id} className="inv-block">
               <button type="button" className="inv-row" aria-expanded={open} onClick={() => setOpenId(open ? null : item.id)}>
                 <span className="inv-name">{item.name || "New ingredient"}</span>
                 <span className="inv-qty">{cost == null ? "—" : `${money(cost, 4)}/g`}</span>
                 <span className="inv-meta">
-                  {item.bulk.packLabel || "No bulk pack"} · {item.bulk.supplier || categoryLabel(item.category)}
+                  {pack ? packPhrase(pack.sizeValue, pack.sizeUnit) : "No purchase option"} · {supplier?.name || categoryLabel(item.category)}
                 </span>
               </button>
               {open ? <IngredientEditor ingredient={item} system={system} /> : null}
@@ -618,6 +629,7 @@ function Catalog() {
           );
         })}
       </div>
+      {suppliersOpen ? <SuppliersDialog onClose={() => setSuppliersOpen(false)} /> : null}
       <details className="card caveat-fold">
         <summary>Sourcing caveats</summary>
         <ul className="caveat">
@@ -643,7 +655,6 @@ function IngredientEditor({ ingredient, system }: { ingredient: Ingredient; syst
       ingredients: current.ingredients.map((item) => (item.id === ingredient.id ? next : item)),
     }));
   }
-  const density = densityGPerMl(ingredient.category) ?? 1;
   return (
     <div className="inv-detail">
       <div className="fields cols-2">
@@ -667,48 +678,24 @@ function IngredientEditor({ ingredient, system }: { ingredient: Ingredient; syst
             <option value="cool_down">Cool-down</option>
           </select>
         </label>
-        <Text label="Supplier" value={ingredient.bulk.supplier} onChange={(supplier) => patch({ ...ingredient, bulk: { ...ingredient.bulk, supplier } })} />
-        <Text label="Supplier URL" value={ingredient.bulk.url} onChange={(url) => patch({ ...ingredient, bulk: { ...ingredient.bulk, url } })} />
-        <Num
-          label={`Pack size (${unitLabel(ingredient.bulk.entryUnit)})`}
-          value={ingredient.bulk.entryAmount}
-          onChange={(entryAmount) => patch({ ...ingredient, bulk: recomputeBulk({ ...ingredient.bulk, entryAmount }, "mass", density) })}
-        />
         <label className="field">
-          <span>Pack unit</span>
-          <select
-            value={ingredient.bulk.entryUnit}
-            onChange={(event) =>
-              patch({
-                ...ingredient,
-                bulk: recomputeBulk({ ...ingredient.bulk, entryUnit: event.target.value as MeasureUnit }, "mass", density),
-              })
-            }
-          >
-            {packUnits(system, ingredient.category, ingredient.bulk.entryUnit).map((unit) => (
-              <option key={unit} value={unit}>
-                {unitLabel(unit)}
-              </option>
-            ))}
-          </select>
+          <span>Shelf life (months)</span>
+          <input
+            type="number"
+            min={0}
+            step="1"
+            placeholder="Unknown"
+            value={ingredient.shelfLifeMonths ?? ""}
+            onChange={(event) => patch({ ...ingredient, shelfLifeMonths: event.target.value === "" ? null : Number(event.target.value) || 0 })}
+          />
         </label>
-        <Num
-          label="Pack price"
-          value={ingredient.bulk.priceUsd}
-          onChange={(priceUsd) => patch({ ...ingredient, bulk: { ...ingredient.bulk, priceUsd } })}
-        />
-        <Text label="Pack label" value={ingredient.bulk.packLabel} onChange={(packLabel) => patch({ ...ingredient, bulk: { ...ingredient.bulk, packLabel } })} />
+        <MinStockFields ingredient={ingredient} />
       </div>
+      <PurchaseOptions ingredient={ingredient} system={system} />
       <p className="muted">
-        {effectiveCostPerG(ingredient) == null ? "Enter a pack size and price." : `${money(effectiveCostPerG(ingredient) ?? 0, 4)} per gram from this pack.`}
-        {ingredient.bulk.url ? (
-          <>
-            {" "}
-            <a href={ingredient.bulk.url} target="_blank" rel="noopener noreferrer">
-              Supplier page
-            </a>
-          </>
-        ) : null}
+        {effectiveCostPerG(ingredient) == null
+          ? "Add a pack size and price."
+          : `${money(effectiveCostPerG(ingredient) ?? 0, 4)} per gram from the cheapest pack. Shortages use that price.`}
       </p>
       <label className="field">
         <span>Notes</span>
@@ -756,6 +743,120 @@ function ContainerEditor({ container, system }: { container: Container; system: 
   );
 }
 
+function MinStockFields({ ingredient }: { ingredient: Ingredient }) {
+  const { state, mutate } = useStore();
+  const density = densityGPerMl(ingredient.category) ?? 1;
+  const unit = ingredient.minStock?.unit ?? "g";
+  const value = ingredient.minStock?.value ?? 0;
+  function commit(next: { value: number; unit: MeasureUnit }) {
+    const reorderThresholdG = displayToGrams(next.value, next.unit, density);
+    mutate((current) => ({
+      ...current,
+      ingredients: current.ingredients.map((item) => (item.id === ingredient.id ? { ...item, minStock: next, reorderThresholdG } : item)),
+    }));
+  }
+  return (
+    <>
+      <Num label="Min stock" value={value} onChange={(next) => commit({ value: next, unit })} />
+      <label className="field">
+        <span>Min stock unit</span>
+        <select value={unit} onChange={(event) => commit({ value, unit: event.target.value as MeasureUnit })}>
+          {packUnits(state.settings.unitSystem, ingredient.category, unit).map((item) => (
+            <option key={item} value={item}>
+              {unitLabel(item)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
+function PurchaseOptions({ ingredient, system }: { ingredient: Ingredient; system: ReturnType<typeof useStore>["state"]["settings"]["unitSystem"] }) {
+  const { state, mutate } = useStore();
+  function commit(purchaseOptions: PurchaseOption[], suppliers = state.suppliers) {
+    mutate((current) => ({
+      ...current,
+      suppliers,
+      ingredients: current.ingredients.map((item) => (item.id === ingredient.id ? { ...item, purchaseOptions } : item)),
+    }));
+  }
+  function update(optionId: string, patch: Partial<PurchaseOption>) {
+    commit(ingredient.purchaseOptions.map((option) => (option.id === optionId ? { ...option, ...patch } : option)));
+  }
+  return (
+    <div className="pack-list" data-testid="purchase-options">
+      {ingredient.purchaseOptions.map((option) => (
+        <div key={option.id} className="pack-row" data-testid="pack-row">
+          <div className="pack-grid">
+            <label className="field span-2">
+              <span>Supplier</span>
+              <select value={option.supplierId} onChange={(event) => update(option.id, { supplierId: event.target.value })}>
+                {state.suppliers.map((supplier) => (
+                  <option key={supplier.id} value={supplier.id}>
+                    {supplier.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Num label="Size" value={option.sizeValue} onChange={(sizeValue) => update(option.id, { sizeValue })} />
+            <label className="field">
+              <span>Unit</span>
+              <select value={option.sizeUnit} onChange={(event) => update(option.id, { sizeUnit: event.target.value as MeasureUnit })}>
+                {packUnits(system, ingredient.category, option.sizeUnit).map((unit) => (
+                  <option key={unit} value={unit}>
+                    {unitLabel(unit)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Num label="Price USD" value={option.priceUSD} onChange={(priceUSD) => update(option.id, { priceUSD })} />
+            <label className="field">
+              <span>Checked</span>
+              <input type="date" value={option.checkedDate} onChange={(event) => update(option.id, { checkedDate: event.target.value })} />
+            </label>
+            <label className="field span-2">
+              <span>URL</span>
+              <input value={option.url} onChange={(event) => update(option.id, { url: event.target.value })} />
+            </label>
+          </div>
+          <button
+            className="btn ghost"
+            type="button"
+            onClick={() => commit(ingredient.purchaseOptions.filter((item) => item.id !== option.id))}
+          >
+            Delete pack
+          </button>
+        </div>
+      ))}
+      <button
+        className="btn"
+        type="button"
+        onClick={() => {
+          const suppliers = state.suppliers.length ? state.suppliers : [unknownSupplier()];
+          commit(
+            [
+              ...ingredient.purchaseOptions,
+              {
+                id: uid("pack"),
+                supplierId: suppliers[0]?.id ?? UNKNOWN_SUPPLIER_ID,
+                sizeValue: 0,
+                sizeUnit: defaultEntryUnit(system, ingredient.category),
+                priceUSD: 0,
+                url: "",
+                checkedDate: todayISO(),
+              },
+            ],
+            suppliers,
+          );
+        }}
+      >
+        Add pack
+      </button>
+    </div>
+  );
+}
+
 function Text({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
     <label className="field">
@@ -774,18 +875,23 @@ function Num({ label, value, onChange }: { label: string; value: number; onChang
   );
 }
 
-function blankReceipt(ingredient: Ingredient | undefined, system: ReturnType<typeof useStore>["state"]["settings"]["unitSystem"]) {
+function blankReceipt(
+  ingredient: Ingredient | undefined,
+  system: ReturnType<typeof useStore>["state"]["settings"]["unitSystem"],
+  suppliers: { id: string; name: string }[],
+) {
   const today = todayISO();
   const unit = unitsFor(system, ingredient?.category)[0] ?? "g";
+  const pack = ingredient ? primaryOption(ingredient) : null;
   return {
     lotCode: "",
-    supplier: ingredient?.bulk.supplier ?? "",
+    supplier: suppliers.find((item) => item.id === pack?.supplierId)?.name ?? "",
     qty: 0,
     unit,
     paid: 0,
     paidTouched: false,
     purchase: today,
-    expiration: ingredient ? addMonths(today, ingredient.shelfLifeMonths) : today,
+    expiration: ingredient && ingredient.shelfLifeMonths != null ? addMonths(today, ingredient.shelfLifeMonths) : today,
     notes: "",
   };
 }
@@ -820,7 +926,8 @@ function emptyIngredient(): Ingredient {
     phWindow: null,
     phototoxic: null,
     notes: "",
-    bulk: emptyBulk(),
+    purchaseOptions: [],
+    minStock: { value: 0, unit: "g" },
     reorderThresholdG: 0,
   };
 }

@@ -9,11 +9,16 @@ import type {
   FormulaVersion,
   Ingredient,
   IngredientLot,
+  MeasureUnit,
   PreferredBatch,
+  PurchaseOption,
+  StockAmount,
+  Supplier,
   UnitSystem,
 } from "../types";
-import { inferEntry } from "./units";
+import { displayToGrams, densityGPerMl, inferEntry } from "./units";
 import { SCHEMA_VERSION, createSeedState, defaultSettings } from "./seed";
+import { blankSupplier, supplierIdFromName, UNKNOWN_SUPPLIER_ID, unknownSupplier } from "./suppliers";
 
 interface LooseQuote {
   id?: string;
@@ -143,18 +148,114 @@ function normalizeBulk(raw: LooseRecord, kind: "mass" | "count"): BulkPrice {
   };
 }
 
-function migrateIngredient(raw: unknown): Ingredient | null {
+function asUnit(value: unknown, fallback: MeasureUnit = "g"): MeasureUnit {
+  return value === "kg" || value === "oz" || value === "lb" || value === "mL" || value === "flOz" || value === "g" ? value : fallback;
+}
+
+function readSuppliers(raw: unknown): Supplier[] {
+  if (!Array.isArray(raw)) return [];
+  const suppliers: Supplier[] = [];
+  for (const item of raw) {
+    if (!isRecord(item) || !str(item.id)) continue;
+    const threshold = item.freeShippingThresholdUSD;
+    suppliers.push({
+      id: str(item.id),
+      name: str(item.name, "Supplier"),
+      flatShippingUSD: num(item.flatShippingUSD),
+      freeShippingThresholdUSD: threshold == null || threshold === "" ? null : num(threshold),
+      notes: str(item.notes),
+      sourceUrl: str(item.sourceUrl),
+    });
+  }
+  return suppliers;
+}
+
+function ensureSupplier(suppliers: Supplier[], id: string, name: string): string {
+  const found = suppliers.find((supplier) => supplier.id === id);
+  if (found) return found.id;
+  suppliers.push(id === UNKNOWN_SUPPLIER_ID ? unknownSupplier() : blankSupplier(id, name));
+  return id;
+}
+
+/** Match a v2 bulk supplier name to a supplier record, or file the pack under Unknown supplier. */
+export function supplierForBulkName(name: string, suppliers: Supplier[]): string {
+  const trimmed = name.trim();
+  if (!trimmed) return ensureSupplier(suppliers, UNKNOWN_SUPPLIER_ID, "Unknown supplier");
+  const existing = suppliers.find((supplier) => supplier.name.trim().toLowerCase() === trimmed.toLowerCase() || supplier.id === trimmed);
+  if (existing) return existing.id;
+  let id = supplierIdFromName(trimmed);
+  let n = 2;
+  while (suppliers.some((supplier) => supplier.id === id && supplier.name.trim().toLowerCase() !== trimmed.toLowerCase())) {
+    id = `${supplierIdFromName(trimmed)}-${n++}`;
+  }
+  return ensureSupplier(suppliers, id, trimmed);
+}
+
+export function purchaseOptionFromBulk(ingredientId: string, bulk: BulkPrice, supplierId: string): PurchaseOption {
+  return {
+    id: `${ingredientId}-bulk`,
+    supplierId,
+    sizeValue: bulk.entryAmount,
+    sizeUnit: bulk.entryUnit,
+    priceUSD: bulk.priceUsd,
+    url: bulk.url,
+    checkedDate: bulk.checkedDate,
+  };
+}
+
+function optionFromRecord(raw: LooseRecord, ingredientId: string, index: number, suppliers: Supplier[]): PurchaseOption {
+  const supplierId = str(raw.supplierId);
+  const resolved = supplierId
+    ? ensureSupplier(suppliers, supplierId, str(raw.supplier, supplierId))
+    : supplierForBulkName(str(raw.supplier), suppliers);
+  return {
+    id: str(raw.id, `${ingredientId}-pack-${index + 1}`),
+    supplierId: resolved,
+    sizeValue: num(raw.sizeValue, num(raw.entryAmount)),
+    sizeUnit: asUnit(raw.sizeUnit, asUnit(raw.entryUnit)),
+    priceUSD: num(raw.priceUSD, num(raw.priceUsd)),
+    url: str(raw.url),
+    checkedDate: str(raw.checkedDate),
+  };
+}
+
+function purchaseOptionsFrom(raw: LooseRecord, suppliers: Supplier[]): PurchaseOption[] {
+  if (Array.isArray(raw.purchaseOptions)) {
+    return raw.purchaseOptions.filter(isRecord).map((option, index) => optionFromRecord(option, str(raw.id), index, suppliers));
+  }
+  const bulk = bulkFromIngredient(raw);
+  const hasPrice = bulk.packSizeG > 0 || bulk.priceUsd > 0 || Boolean(bulk.packLabel) || Boolean(bulk.supplier);
+  if (!hasPrice) return [];
+  return [purchaseOptionFromBulk(str(raw.id), bulk, supplierForBulkName(bulk.supplier, suppliers))];
+}
+
+function minStockFrom(raw: LooseRecord): StockAmount {
+  if (isRecord(raw.minStock)) {
+    return { value: num(raw.minStock.value), unit: asUnit(raw.minStock.unit) };
+  }
+  return { value: num(raw.reorderThresholdG), unit: "g" };
+}
+
+function migrateIngredient(raw: unknown, suppliers: Supplier[]): Ingredient | null {
   if (!isRecord(raw) || !str(raw.id)) return null;
-  const ingredient = raw as unknown as Ingredient;
+  const ingredient = { ...(raw as unknown as Ingredient & { bulk?: unknown; quotes?: unknown; activeQuoteId?: unknown; costOverridePerG?: unknown }) };
+  const minStock = minStockFrom(raw);
+  const category = str(raw.category);
+  delete ingredient.bulk;
+  delete ingredient.quotes;
+  delete ingredient.activeQuoteId;
+  delete ingredient.costOverridePerG;
   return {
     ...ingredient,
     id: str(raw.id),
     name: str(raw.name),
     inciName: str(raw.inciName),
-    category: str(raw.category),
+    category,
     notes: str(raw.notes),
-    bulk: bulkFromIngredient(raw),
-    reorderThresholdG: num(raw.reorderThresholdG),
+    shelfLifeMonths: raw.shelfLifeMonths == null || raw.shelfLifeMonths === "" ? null : num(raw.shelfLifeMonths),
+    purchaseOptions: purchaseOptionsFrom(raw, suppliers),
+    minStock,
+    reorderThresholdG: displayToGrams(minStock.value, minStock.unit, densityGPerMl(category) ?? 1),
   };
 }
 
@@ -294,6 +395,7 @@ export interface LooseBundle {
   app?: string;
   exportedAt?: string;
   dataUpdatedAt?: string;
+  suppliers?: unknown[];
   ingredients?: unknown[];
   containers?: unknown[];
   formulas?: unknown[];
@@ -309,6 +411,7 @@ export function migrateBundle(raw: LooseBundle, now = new Date().toISOString()):
   app: "BalmBench";
   exportedAt: string;
   dataUpdatedAt: string;
+  suppliers: Supplier[];
   ingredients: Ingredient[];
   containers: Container[];
   formulas: Formula[];
@@ -319,12 +422,14 @@ export function migrateBundle(raw: LooseBundle, now = new Date().toISOString()):
   preferences: Pick<AppSettings, "theme" | "unitSystem" | "waterInciName" | "showCommonNames"> & { weightUnit: "g" | "oz" };
 } {
   const settings = migrateSettings(raw.preferences, str(raw.dataUpdatedAt, now));
+  const suppliers = readSuppliers(raw.suppliers);
   return {
     schemaVersion: SCHEMA_VERSION,
     app: "BalmBench",
     exportedAt: str(raw.exportedAt, now),
     dataUpdatedAt: settings.dataUpdatedAt,
-    ingredients: (raw.ingredients ?? []).map(migrateIngredient).filter((item): item is Ingredient => Boolean(item)),
+    suppliers,
+    ingredients: (raw.ingredients ?? []).map((item) => migrateIngredient(item, suppliers)).filter((item): item is Ingredient => Boolean(item)),
     containers: (raw.containers ?? []).map(migrateContainer).filter((item): item is Container => Boolean(item)),
     formulas: (raw.formulas ?? []).map(migrateFormula).filter((item): item is Formula => Boolean(item)),
     ingredientLots: (raw.ingredientLots ?? []).map(migrateIngredientLot).filter((item): item is IngredientLot => Boolean(item)),
@@ -350,6 +455,7 @@ export function migrateState(input: unknown, now = new Date().toISOString()): Ap
       ...seed,
       ...bundle,
       schemaVersion: SCHEMA_VERSION,
+      suppliers: bundle.suppliers,
       settings: {
         ...seed.settings,
         ...bundle.preferences,
@@ -359,9 +465,11 @@ export function migrateState(input: unknown, now = new Date().toISOString()): Ap
   }
   if (!Array.isArray(input.ingredients) || !isRecord(input.settings)) return createSeedState(now);
   const settings = migrateSettings(input.settings, now);
+  const suppliers = readSuppliers(input.suppliers);
   return {
     schemaVersion: SCHEMA_VERSION,
-    ingredients: input.ingredients.map(migrateIngredient).filter((item): item is Ingredient => Boolean(item)),
+    suppliers,
+    ingredients: input.ingredients.map((item) => migrateIngredient(item, suppliers)).filter((item): item is Ingredient => Boolean(item)),
     containers: Array.isArray(input.containers) ? input.containers.map(migrateContainer).filter((item): item is Container => Boolean(item)) : [],
     formulas: Array.isArray(input.formulas) ? input.formulas.map(migrateFormula).filter((item): item is Formula => Boolean(item)) : [],
     ingredientLots: Array.isArray(input.ingredientLots)

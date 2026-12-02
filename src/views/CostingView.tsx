@@ -246,7 +246,7 @@ function costSlot(
     lines: plan.lines.map((line) => ({
       deductions: line.deductions.map((row) => ({ grams: row.grams, unitCostPerG: row.unitCostPerG })),
       shortG: line.shortG,
-      bulkPerG: effectiveCostPerG(state.ingredients.find((item) => item.id === line.ingredientId) ?? { bulk: emptyBulk() }) ?? 0,
+      bulkPerG: effectiveCostPerG(state.ingredients.find((item) => item.id === line.ingredientId) ?? { purchaseOptions: [] }) ?? 0,
     })),
     containerDeductions: plan.containerDeductions.map((row) => ({ units: row.units, unitCostUsd: row.unitCostUsd })),
     containerShort: plan.containerShort,
@@ -258,10 +258,6 @@ function costSlot(
       ? `${plan.units} × ${container?.sizeLabel || "units"}`
       : formatMass(plan.batchG, entryUnit === "oz" ? "imperial" : "metric");
   return { id: slot.id, title, ...cost, units: plan.units, batchG: plan.batchG };
-}
-
-function emptyBulk() {
-  return { supplier: "", packLabel: "", packSizeG: 0, packQty: 0, priceUsd: 0, url: "", checkedDate: "", entryAmount: 0, entryUnit: "g" as const };
 }
 
 function PriceCard({ title, price, margin, unitCost, units }: { title: string; price: number; margin: number; unitCost: number; units: number }) {

@@ -1,4 +1,4 @@
-import type { AppState, CompletedBatch, Container, ContainerLot, Formula, Ingredient, IngredientLot, ThemeMode, UnitSystem, WaterInciName } from "../types";
+import type { AppState, CompletedBatch, Container, ContainerLot, Formula, Ingredient, IngredientLot, Supplier, ThemeMode, UnitSystem, WaterInciName } from "../types";
 import { migrateBundle } from "./migrate";
 import { SCHEMA_VERSION } from "./seed";
 
@@ -35,6 +35,7 @@ export interface SyncBundle {
   containerLots: ContainerLot[];
   batches: CompletedBatch[];
   caveats: string[];
+  suppliers: Supplier[];
   preferences: {
     theme: ThemeMode;
     unitSystem: UnitSystem;
@@ -214,6 +215,7 @@ export function buildBundle(state: AppState, exportedAt = new Date().toISOString
     containerLots: state.containerLots,
     batches: state.batches,
     caveats: state.caveats,
+    suppliers: state.suppliers,
     preferences: {
       theme: state.settings.theme,
       unitSystem: state.settings.unitSystem,
@@ -240,7 +242,10 @@ export function validateBundle(value: unknown): { ok: true; bundle: SyncBundle }
   if (!value || typeof value !== "object") return { ok: false, error: "Backup is not a JSON object." };
   const record = value as Partial<SyncBundle>;
   if (record.app !== "BalmBench") return { ok: false, error: "This file is not a BalmBench backup." };
-  if (record.schemaVersion !== 1 && record.schemaVersion !== 2) return { ok: false, error: "Unsupported backup version." };
+  if (record.schemaVersion !== 1 && record.schemaVersion !== 2 && record.schemaVersion !== 3) return { ok: false, error: "Unsupported backup version." };
+  if (record.schemaVersion === 3 && record.suppliers != null && !Array.isArray(record.suppliers)) {
+    return { ok: false, error: "Backup suppliers must be a list." };
+  }
   const keys = ["ingredients", "containers", "formulas", "ingredientLots", "containerLots", "batches", "caveats"] as const;
   for (const key of keys) {
     if (!Array.isArray(record[key])) return { ok: false, error: `Backup is missing ${key}.` };
@@ -261,6 +266,7 @@ export function applyBundle(state: AppState, bundle: SyncBundle): AppState {
     containerLots: migrated.containerLots,
     batches: migrated.batches,
     caveats: migrated.caveats,
+    suppliers: migrated.suppliers ?? [],
     settings: {
       ...state.settings,
       theme: migrated.preferences.theme === "dark" ? "dark" : "light",
