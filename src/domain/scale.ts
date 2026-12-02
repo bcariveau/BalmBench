@@ -40,7 +40,9 @@ export function scaleFormula(ingredients: FormulaIngredient[], input: ScaleInput
   } else {
     const entered = clampNonNeg(input.weightValue);
     batchG = input.weightUnit === "oz" ? entered * GRAMS_PER_OZ : entered;
-    units = fillG > 0 ? Math.floor(batchG / fillG) : 0;
+    // Same rule as count mode: each container needs its fill plus the overage lost to the pot and pour.
+    const perUnitG = fillG * (1 + overagePct / 100);
+    units = perUnitG > 0 ? Math.floor(batchG / perUnitG + 1e-9) : 0;
   }
   return {
     batchG,

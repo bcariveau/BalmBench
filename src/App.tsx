@@ -82,6 +82,7 @@ export function App() {
           </button>
         </aside>
         <main className="main">
+          <LoadNotice />
           {route.tab === "recipes" ? <RecipesView formulaId={route.formulaId} /> : null}
           {route.tab === "batch" ? <BatchView prefill={route.batch} /> : null}
           {route.tab === "inventory" ? <InventoryView segment={route.segment} /> : null}
@@ -145,4 +146,17 @@ function syncLabel(status: string) {
   if (status === "error") return "Sync issue";
   if (status === "conflict") return "Conflict";
   return "On this device";
+}
+
+function LoadNotice() {
+  const { loadNotice, dismissLoadNotice } = useStore();
+  if (!loadNotice) return null;
+  return (
+    <div className="banner danger split" role="alert">
+      <span>{loadNotice}</span>
+      <button className="btn ghost" type="button" onClick={dismissLoadNotice}>
+        Dismiss
+      </button>
+    </div>
+  );
 }

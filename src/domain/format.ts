@@ -90,9 +90,12 @@ export function todayISO(date = new Date()): string {
 
 export function addMonths(isoDate: string, months: number): string {
   const [y, m, d] = isoDate.split("-").map((part) => Number(part));
-  const date = new Date(y, (m || 1) - 1, d || 1);
-  date.setMonth(date.getMonth() + months);
-  return todayISO(date);
+  const whole = Number.isFinite(months) ? Math.trunc(months) : 0;
+  const first = new Date(y, (m || 1) - 1 + whole, 1);
+  // Clamp to the last day of the target month: Aug 31 + 6 months is Feb 28, not Mar 3.
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  first.setDate(Math.min(d || 1, lastDay));
+  return todayISO(first);
 }
 
 export function daysUntil(isoDate: string, today = todayISO()): number {

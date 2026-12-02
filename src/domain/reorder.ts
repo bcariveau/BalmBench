@@ -134,6 +134,13 @@ export function choosePacks(offers: PackOffer[], requiredG: number, consumableG:
   }
 
   let best: PackSolution | null = null;
+  // The mixed search caps each pack at 8. A single pack size bought as many times as needed
+  // is always a valid answer, so start from the best of those; a large need is never "uncovered".
+  for (const offer of viable) {
+    const qty = Math.max(1, Math.ceil((requiredG - 1e-9) / offer.grams));
+    const solo = soloSolution(offer, qty, consumableG);
+    if (!best || betterSolution(solo, best)) best = solo;
+  }
   const counts = pool.map(() => 0);
   const consider = () => {
     let purchasedG = 0;
@@ -178,6 +185,30 @@ export function choosePacks(offers: PackOffer[], requiredG: number, consumableG:
   };
   walk(0);
   return best;
+}
+
+function soloSolution(offer: PackOffer, qty: number, consumableG: number | null): PackSolution {
+  const purchasedG = qty * offer.grams;
+  const priceUSD = qty * offer.priceUSD;
+  const usableG = usableOf(purchasedG, consumableG);
+  return {
+    lines: [
+      {
+        optionId: offer.id,
+        supplierId: offer.supplierId,
+        qty,
+        gramsEach: offer.grams,
+        priceEach: offer.priceUSD,
+        sizeValue: offer.sizeValue,
+        sizeUnit: offer.sizeUnit,
+        url: offer.url,
+      },
+    ],
+    purchasedG,
+    usableG,
+    priceUSD,
+    costPerUsableG: usableG > 0 ? priceUSD / usableG : null,
+  };
 }
 
 export function packWarnings(offers: PackOffer[], chosen: PackSolution, consumableG: number | null, shelfLifeMonths: number | null): string[] {
@@ -298,7 +329,8 @@ function supplierById(suppliers: Supplier[], id: string): Supplier {
     suppliers.find((supplier) => supplier.id === id) ?? {
       id,
       name: id || "Supplier",
-      flatShippingUSD: 0,
+      // Not in the supplier list, so its shipping is unknown rather than free.
+      flatShippingUSD: null,
       freeShippingThresholdUSD: null,
       handlingFeeUSD: 0,
       userShippingEstimateUSD: null,

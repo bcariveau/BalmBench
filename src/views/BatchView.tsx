@@ -363,8 +363,8 @@ export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
           </article>
           <article className="card stack">
             <h3>FEFO stock</h3>
-            {plan.lines.map((line) => (
-              <div key={line.ingredientId} className={line.shortG > 0 ? "quote short" : "quote"}>
+            {plan.lines.map((line, index) => (
+              <div key={`${line.ingredientId}-${index}`} className={line.shortG > 0 ? "quote short" : "quote"}>
                 <div className="split">
                   <strong>{line.name}</strong>
                   {line.shortG > 0 ? <Badge tone="clay">Short {formatMass(line.shortG, system)}</Badge> : <Badge tone="sage">In stock</Badge>}
@@ -373,6 +373,9 @@ export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
                   Need {formatMass(line.grams, system)} · on hand {formatMass(line.availableG, system)}
                   {line.deductions.length ? ` · ${line.deductions.map((item) => `${item.lotCode} ${formatMass(item.grams, system)}`).join(", ")}` : ""}
                 </span>
+                {line.expiredG > 0.0005 ? (
+                  <span className="muted hot">{formatMass(line.expiredG, system)} is past its expiry and will not be used.</span>
+                ) : null}
               </div>
             ))}
             <div className={plan.containerShort > 0 ? "quote short" : "quote"}>

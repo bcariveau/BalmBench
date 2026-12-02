@@ -626,6 +626,9 @@ function Editor({
         <h3>Ingredients</h3>
         <strong className={Math.abs(total - 100) > 0.01 ? "banner danger" : "banner ok"}>Total {total.toFixed(2)}%</strong>
       </div>
+      {draft.ingredients.some((line, index) => draft.ingredients.findIndex((other) => other.ingredientId === line.ingredientId) !== index) ? (
+        <p className="banner">This formula lists the same ingredient more than once. That works, but merging the lines keeps the batch sheet simpler.</p>
+      ) : null}
       {draft.ingredients.map((line, index) => (
         <div key={`${line.ingredientId}-${index}`} className="fields cols-3">
           <select
@@ -684,7 +687,8 @@ function Editor({
         className="btn"
         type="button"
         onClick={() => {
-          const ingredient = ingredients[0];
+          const used = new Set(draft.ingredients.map((line) => line.ingredientId));
+          const ingredient = ingredients.find((item) => !used.has(item.id)) ?? ingredients[0];
           if (!ingredient) return;
           patchDraft({ ingredients: [...draft.ingredients, { ingredientId: ingredient.id, pct: 0, phase: ingredient.defaultPhase }] });
         }}

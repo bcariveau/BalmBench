@@ -17,6 +17,16 @@ export interface GistSummary {
   description: string | null;
   updated_at: string;
   files: Record<string, GistFile | undefined>;
+  /** Present on single-Gist responses. history[0].version is the commit SHA of the current content. */
+  history?: { version?: string }[];
+}
+
+/**
+ * The Gist's content revision. The commit SHA only changes when the content does; an HTTP ETag can
+ * differ between a PATCH response and the next GET, which used to raise false conflicts.
+ */
+export function gistRevision(gist: Pick<GistSummary, "history" | "updated_at">, etag: string | null): string {
+  return gist.history?.[0]?.version || etag || gist.updated_at;
 }
 
 export interface FetchLike {
@@ -84,10 +94,16 @@ export function nextLink(header: string | null): string | null {
   return null;
 }
 
-export function assessSync(input: { localDirty: boolean; lastSyncedRevision: string | null; remoteRevision: string | null }): SyncAction {
+export function assessSync(input: {
+  localDirty: boolean;
+  lastSyncedRevision: string | null;
+  remoteRevision: string | null;
+  /** The remote ETag. Older versions stored it as the revision, so it still counts as a match once. */
+  remoteEtag?: string | null;
+}): SyncAction {
   if (!input.remoteRevision) return "push";
   if (!input.lastSyncedRevision) return input.localDirty ? "conflict" : "pull";
-  if (input.remoteRevision === input.lastSyncedRevision) return input.localDirty ? "push" : "noop";
+  if (input.remoteRevision === input.lastSyncedRevision || (input.remoteEtag != null && input.remoteEtag === input.lastSyncedRevision)) return input.localDirty ? "push" : "noop";
   return input.localDirty ? "conflict" : "pull";
 }
 
@@ -148,7 +164,7 @@ export async function createPrivateGist(
   });
   if (!response.ok) throw new Error(await readError(response));
   const gist = (await response.json()) as GistSummary;
-  return { id: gist.id, revision: response.headers.get("etag") || gist.updated_at, updatedAt: gist.updated_at };
+  return { id: gist.id, revision: gistRevision(gist, response.headers.get("etag")), updatedAt: gist.updated_at };
 }
 
 export async function discoverOrCreateGist(
@@ -166,7 +182,7 @@ export async function readGistFile(
   token: string,
   gistId: string,
   fetchImpl: FetchLike,
-): Promise<{ revision: string; updatedAt: string; content: string }> {
+): Promise<{ revision: string; etag: string | null; updatedAt: string; content: string }> {
   const response = await fetchImpl(`${API}/gists/${gistId}`, { headers: githubHeaders(token) });
   if (!response.ok) throw new Error(await readError(response));
   const gist = (await response.json()) as GistSummary;
@@ -180,7 +196,7 @@ export async function readGistFile(
     if (!raw.ok) throw new Error(await readError(raw));
     content = await raw.text();
   }
-  return { revision: response.headers.get("etag") || gist.updated_at, updatedAt: gist.updated_at, content };
+  return { revision: gistRevision(gist, response.headers.get("etag")), etag: response.headers.get("etag"), updatedAt: gist.updated_at, content };
 }
 
 export async function updateGistFile(
@@ -199,7 +215,7 @@ export async function updateGistFile(
   });
   if (!response.ok) throw new Error(await readError(response));
   const gist = (await response.json()) as GistSummary;
-  return { revision: response.headers.get("etag") || gist.updated_at, updatedAt: gist.updated_at };
+  return { revision: gistRevision(gist, response.headers.get("etag")), updatedAt: gist.updated_at };
 }
 
 export function buildBundle(state: AppState, exportedAt = new Date().toISOString()): SyncBundle {

@@ -418,6 +418,7 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
 .inv-qty { grid-area: qty; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .inv-meta { grid-area: meta; color: var(--muted); font-size: 0.82rem; min-width: 0; }
 .inv-meta .hot { color: var(--clay); }
+.muted.hot, .hot { color: var(--clay); }
 .inv-meta .soon { color: var(--amber); }
 .inv-detail {
   display: grid;
