@@ -1,16 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { nextBatchLotCode } from "../domain/batch";
 import { buildInciItems, formatInciList, inciByDescendingWeight } from "../domain/inci";
 import { addMonths, formatDay, todayISO } from "../domain/format";
 import {
   BRAND_NAME,
+  CUSTOM_LAYOUT_ID,
   MAKER_LINE,
+  MAX_TEXT_SCALE,
+  MIN_INGREDIENT_PT,
+  baseSizes,
+  customLayoutFor,
   labelCopy,
+  largestFittingScale,
   layoutById,
+  layoutProblems,
   layoutsFor,
+  safePaddingIn,
   suggestTemplate,
-  tubeInciFits,
   type AveryLayout,
   type LabelTemplate,
 } from "../domain/labels";
@@ -23,6 +30,47 @@ const TEMPLATES: { id: LabelTemplate; label: string }[] = [
   { id: "tin", label: "Tin lid" },
   { id: "jar", label: "Lotion jar" },
 ];
+
+/** CSS pixels per inch. Print and screen both lay out at 96 px to the inch. */
+const PX_PER_IN = 96;
+
+type LabelMode = "front" | "ingredients";
+
+interface LabelContent {
+  logo: string;
+  name: string;
+  net: string;
+  inci: string;
+  lot: string;
+  made: string;
+  best: string;
+  directions: string;
+  warnings: string;
+}
+
+/** What one fitted label shows, and at what size. Every copy on the sheet uses the same fit. */
+interface LabelFit {
+  scale: number;
+  showInci: boolean;
+  showUse: boolean;
+  /** Smaller logo and headings, ingredient list still at the floor. */
+  compact: boolean;
+  /** True when even the smallest allowed text did not fit and some text is cut off. */
+  clipped: boolean;
+}
+
+function customKey(template: LabelTemplate): string {
+  return `balmbench.customLabelSheet.${template}`;
+}
+
+function loadCustom(template: LabelTemplate): AveryLayout {
+  try {
+    const raw = localStorage.getItem(customKey(template));
+    return customLayoutFor(template, raw ? (JSON.parse(raw) as Partial<AveryLayout>) : null);
+  } catch {
+    return customLayoutFor(template);
+  }
+}
 
 export function LabelDialog({
   version,
@@ -49,17 +97,24 @@ export function LabelDialog({
 }) {
   const suggested = suggestTemplate(containerType, netGrams);
   const [template, setTemplate] = useState<LabelTemplate>(suggested.template);
-  const layouts = layoutsFor(template);
   const [layoutId, setLayoutId] = useState(suggested.layoutId);
-  const layout = layouts.find((item) => item.id === layoutId) ?? layouts[0] ?? layoutById(layoutId);
+  const [custom, setCustom] = useState<AveryLayout>(() => loadCustom(suggested.template));
+  const builtIn = layoutsFor(template);
+  const layout = layoutId === CUSTOM_LAYOUT_ID ? custom : (builtIn.find((item) => item.id === layoutId) ?? builtIn[0] ?? layoutById(layoutId));
+  const problems = layoutProblems(layout);
+
   const [lot, setLot] = useState(lotCode.trim() || nextBatchLotCode([], version.productType));
   const [made, setMade] = useState(madeDate || todayISO());
   const [best, setBest] = useState(bestBy || addMonths(madeDate || todayISO(), version.estimatedShelfLifeMonths || 12));
   const copy = labelCopy(version.productType, version.directions, version.warnings);
   const [directions, setDirections] = useState(copy.directions);
   const [warnings, setWarnings] = useState(copy.warnings);
-  const [count, setCount] = useState(layout.columns * layout.rows);
-  const [scale, setScale] = useState(0.42);
+  const [mode, setMode] = useState<LabelMode>("front");
+  const [includeUse, setIncludeUse] = useState(true);
+  const [alignment, setAlignment] = useState(false);
+  const perSheet = layout.columns * layout.rows;
+  const [startAt, setStartAt] = useState(1);
+  const [count, setCount] = useState(perSheet);
 
   useEffect(() => {
     const dialog = document.querySelector<HTMLElement>("[data-testid=label-dialog] .modal-body");
@@ -68,56 +123,61 @@ export function LabelDialog({
   }, []);
 
   useEffect(() => {
-    const next = layoutsFor(template);
-    if (!next.some((item) => item.id === layoutId)) setLayoutId(next[0].id);
-  }, [layoutId, template]);
+    if (layoutId !== CUSTOM_LAYOUT_ID && !layoutsFor(template).some((item) => item.id === layoutId)) setLayoutId(layoutsFor(template)[0].id);
+    setCustom(loadCustom(template));
+  }, [template]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    setCount(layout.columns * layout.rows);
-  }, [layout.id, layout.columns, layout.rows]);
+    setStartAt(1);
+    setCount(perSheet);
+  }, [layout.id, perSheet]);
 
-  useEffect(() => {
-    const frame = document.querySelector<HTMLElement>("[data-testid=label-sheet]");
-    if (!frame) return;
-    const fit = () => setScale(Math.max(0.22, Math.min(1, (frame.clientWidth || 320) / (8.5 * 96))));
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, [layout.id]);
+  function updateCustom(patch: Partial<AveryLayout>) {
+    const next = customLayoutFor(template, { ...custom, ...patch });
+    setCustom(next);
+    try {
+      localStorage.setItem(customKey(template), JSON.stringify(next));
+    } catch {
+      /* Kept for this visit only. */
+    }
+  }
 
   const inci = useMemo(() => {
     const items = inciByDescendingWeight(buildInciItems(version, catalog, { waterName, showCommonNames }));
     return formatInciList(items, { waterName, showCommonNames });
   }, [catalog, showCommonNames, version, waterName]);
 
-  const perSheet = layout.columns * layout.rows;
-  const onSheet = Math.min(perSheet, Math.max(1, count));
-  const lotText = lot.trim() || nextBatchLotCode([], version.productType);
-  const logo = `${import.meta.env.BASE_URL}brand/${layout.logo === "badge" ? "hnf-badge" : "hnf-lockup"}.svg`;
-  const labelProps = {
-    layout,
-    logo,
+  const tube = layout.template === "tube";
+  const content: LabelContent = {
+    logo: `${import.meta.env.BASE_URL}brand/${layout.logo === "badge" && !tube ? "hnf-badge" : "hnf-lockup"}.svg`,
     name: version.name,
     net: netWeightLabel(netGrams),
     inci,
-    lot: lotText,
+    lot: lot.trim() || nextBatchLotCode([], version.productType),
     made: formatDay(made),
     best: formatDay(best),
     directions,
     warnings,
-    inciOnWrap: layout.template !== "tube" || tubeInciFits(layout, inci),
   };
+  // Tube wraps never carry directions and warnings: there is no room on a 0.15 oz tube.
+  const wantUse = mode === "front" && !tube && includeUse && Boolean(`${directions}${warnings}`.trim());
+  const fit = useLabelFit(layout, content, mode, wantUse);
 
-  const renderSheet = () => (
-    <div className="label-sheet">
+  const first = Math.min(perSheet, Math.max(1, startAt));
+  const room = perSheet - first + 1;
+  const onSheet = Math.min(room, Math.max(1, count));
+  const printable = problems.length === 0;
+
+  const renderSheet = (forPrint: boolean) => (
+    <div className={`label-sheet${alignment ? " alignment" : ""}`}>
       {Array.from({ length: layout.rows }, (_, row) =>
         Array.from({ length: layout.columns }, (_, column) => {
           const index = row * layout.columns + column;
+          const filled = index >= first - 1 && index < first - 1 + onSheet;
           return (
             <div
               key={`${row}-${column}`}
-              className="label-slot"
+              className={`label-slot ${layout.shape}`}
               style={{
                 left: `${layout.leftIn + column * layout.pitchXIn}in`,
                 top: `${layout.topIn + row * layout.pitchYIn}in`,
@@ -125,13 +185,29 @@ export function LabelDialog({
                 height: `${layout.heightIn}in`,
               }}
             >
-              {index < onSheet ? <ProductLabel {...labelProps} /> : null}
+              {alignment ? (
+                <span className="slot-number">{index + 1}</span>
+              ) : filled ? (
+                <ProductLabel layout={layout} content={content} mode={mode} fit={fit} />
+              ) : forPrint ? null : (
+                <span className="slot-skip">skip</span>
+              )}
             </div>
           );
         }),
       )}
     </div>
   );
+
+  const fitNote = (() => {
+    if (alignment) return "Alignment test: prints only the label outlines and numbers. Print it on plain paper, hold it behind a label sheet against a window, and check the outlines line up.";
+    if (fit.clipped && mode === "ingredients") return `The ingredient list is too long for this label even at ${MIN_INGREDIENT_PT} pt. Print it on a bigger label (for example the 2½ in round or a jar label) or a card.`;
+    if (fit.clipped) return "Even at the smallest readable size this label is too full and some text is cut off. Shorten the directions or warnings, or print an ingredient label as well.";
+    if (mode === "ingredients" && !fit.showUse) return `Only the ingredients, lot and best-by date fit at ${MIN_INGREDIENT_PT} pt, so the product name and maker line are left off.`;
+    if (mode === "front" && !fit.showInci) return `The ingredient list does not fit at ${MIN_INGREDIENT_PT} pt on this label, so it says “see ingredient label”. Switch to “Ingredient label” to print those.`;
+    if (wantUse && !fit.showUse) return "Directions and warnings did not fit, so they are left off this label.";
+    return `Text is ${Math.round(fit.scale * MIN_INGREDIENT_PT * 10) / 10} pt for ingredients and ${Math.round(fit.scale * baseSizes(layout, fit.compact).namePt * 10) / 10} pt for the name.`;
+  })();
 
   return (
     <Modal title="Print labels" onClose={onClose} wide className="label-modal" testId="label-dialog">
@@ -146,27 +222,49 @@ export function LabelDialog({
         <label className="field">
           <span>Sheet</span>
           <select value={layout.id} aria-label="Sheet layout" onChange={(event) => setLayoutId(event.target.value)}>
-            {layouts.map((item) => (
+            {builtIn.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name} — {item.detail}
               </option>
             ))}
+            <option value={CUSTOM_LAYOUT_ID}>Custom sheet — enter the measurements</option>
           </select>
         </label>
-        <label className="field">
-          <span>Lot</span>
-          <input aria-label="Lot" value={lot} onChange={(event) => setLot(event.target.value)} />
-        </label>
-        <button className="btn primary" type="button" onClick={() => window.print()}>
-          Print sheet
+        <button className="btn primary" type="button" disabled={!printable} onClick={() => window.print()} data-testid="print-sheet">
+          {alignment ? "Print alignment test" : "Print sheet"}
         </button>
       </div>
       <div className="no-print stack">
         <p className="muted">
-          {BRAND_NAME}. One Letter sheet, portrait, 100% scale, margins off.
-          {layout.template === "tube" ? " Directions and warnings stay off the tube wrap." : ""}
+          {BRAND_NAME}. In the print dialog choose Letter paper, portrait, scale 100% (or “Actual size”), and margins None.
         </p>
+
+        {layout.id === CUSTOM_LAYOUT_ID ? <CustomSheetFields layout={custom} onChange={updateCustom} /> : null}
+        {problems.length ? (
+          <div className="banner danger">
+            {problems.map((problem) => (
+              <p key={problem}>{problem}</p>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="segment" role="tablist" aria-label="What to print">
+          <button type="button" className="btn" aria-pressed={!alignment && mode === "front"} onClick={() => { setAlignment(false); setMode("front"); }}>
+            Front label
+          </button>
+          <button type="button" className="btn" aria-pressed={!alignment && mode === "ingredients"} onClick={() => { setAlignment(false); setMode("ingredients"); }}>
+            Ingredient label
+          </button>
+          <button type="button" className="btn" aria-pressed={alignment} onClick={() => setAlignment(true)} data-testid="alignment-test">
+            Alignment test
+          </button>
+        </div>
+
         <div className="fields cols-3">
+          <label className="field">
+            <span>Lot</span>
+            <input aria-label="Lot" value={lot} onChange={(event) => setLot(event.target.value)} />
+          </label>
           <label className="field">
             <span>Made on</span>
             <input type="date" value={made} onChange={(event) => setMade(event.target.value)} />
@@ -176,83 +274,289 @@ export function LabelDialog({
             <input type="date" value={best} onChange={(event) => setBest(event.target.value)} />
           </label>
           <label className="field">
-            <span>Labels on this sheet</span>
-            <input type="number" min={1} max={perSheet} value={onSheet} onChange={(event) => setCount(Math.min(perSheet, Math.max(1, Number(event.target.value) || 1)))} />
+            <span>Start at label #</span>
+            <input
+              type="number"
+              min={1}
+              max={perSheet}
+              value={first}
+              aria-label="Start at label"
+              onChange={(event) => setStartAt(Math.min(perSheet, Math.max(1, Math.floor(Number(event.target.value) || 1))))}
+            />
+            <small>For a sheet you already used part of. Labels are numbered across, then down.</small>
+          </label>
+          <label className="field">
+            <span>How many labels</span>
+            <input
+              type="number"
+              min={1}
+              max={room}
+              value={onSheet}
+              onChange={(event) => setCount(Math.min(room, Math.max(1, Math.floor(Number(event.target.value) || 1))))}
+            />
           </label>
         </div>
-        {layout.template === "tube" ? null : (
+        {!tube && mode === "front" ? (
           <>
-            <label className="field">
-              <span>Directions</span>
-              <textarea value={directions} onChange={(event) => setDirections(event.target.value)} />
+            <label className="check">
+              <input type="checkbox" checked={includeUse} onChange={(event) => setIncludeUse(event.target.checked)} /> Put directions and warnings on this label
             </label>
-            <label className="field">
-              <span>Warnings</span>
-              <textarea value={warnings} onChange={(event) => setWarnings(event.target.value)} />
-            </label>
+            {includeUse ? (
+              <div className="fields cols-2">
+                <label className="field">
+                  <span>Directions</span>
+                  <textarea value={directions} onChange={(event) => setDirections(event.target.value)} />
+                </label>
+                <label className="field">
+                  <span>Warnings</span>
+                  <textarea value={warnings} onChange={(event) => setWarnings(event.target.value)} />
+                </label>
+              </div>
+            ) : null}
           </>
-        )}
-        <div
-          className={`label-hero${layout.template === "tube" ? " tube-hero" : ""}`}
-          data-testid="label-preview"
-          style={layout.template === "tube" ? { width: `${layout.widthIn}in`, height: `${layout.heightIn}in` } : undefined}
-        >
-          <ProductLabel {...labelProps} />
-        </div>
-        {!labelProps.inciOnWrap ? <p className="muted">The ingredient list does not fit this wrap. Put it on the carton, a hang tag, or a second label.</p> : null}
-        <div className="sheet-frame" style={{ height: `${11 * scale}in` }} data-testid="label-sheet">
-          <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>{renderSheet()}</div>
-        </div>
+        ) : null}
+
+        <p className={alignment ? "muted" : fit.clipped ? "banner danger" : !fit.showInci && mode === "front" ? "banner" : "muted"} data-testid="fit-note">
+          {fitNote}
+        </p>
+        {!alignment ? <LabelPreview layout={layout} content={content} mode={mode} fit={fit} /> : null}
+        <SheetPreview>{renderSheet(false)}</SheetPreview>
       </div>
-      {createPortal(<div className="print-root">{renderSheet()}</div>, document.body)}
+      <LabelMeasure layout={layout} content={content} mode={mode} />
+      {createPortal(<div className="print-root">{printable ? renderSheet(true) : null}</div>, document.body)}
     </Modal>
   );
 }
 
-function ProductLabel({
-  layout,
-  logo,
-  name,
-  net,
-  inci,
-  lot,
-  made,
-  best,
-  directions,
-  warnings,
-  inciOnWrap,
-}: {
-  layout: AveryLayout;
-  logo: string;
-  name: string;
-  net: string;
-  inci: string;
-  lot: string;
-  made: string;
-  best: string;
-  directions: string;
-  warnings: string;
-  inciOnWrap: boolean;
-}) {
-  const tube = layout.template === "tube";
+function labelStyle(layout: AveryLayout, scale: number, compact: boolean): CSSProperties {
+  const sizes = baseSizes(layout, compact);
+  const pad = safePaddingIn(layout);
+  return {
+    "--k": String(scale),
+    "--name-pt": String(sizes.namePt),
+    "--net-pt": String(sizes.netPt),
+    "--meta-pt": String(sizes.metaPt),
+    "--inci-pt": String(sizes.ingredientPt),
+    "--use-pt": String(sizes.usePt),
+    "--maker-pt": String(sizes.makerPt),
+    "--logo-in": String(sizes.logoIn),
+    padding: `${pad.y}in ${pad.x}in`,
+  } as CSSProperties;
+}
+
+function ProductLabel({ layout, content, mode, fit }: { layout: AveryLayout; content: LabelContent; mode: LabelMode; fit: LabelFit }) {
+  const badge = layout.logo === "badge" && layout.template !== "tube";
   return (
-    <article className={`product-label ${layout.shape}${tube ? " tube-wrap" : ""}${layout.logo === "badge" ? " with-badge" : ""}`}>
-      <img src={logo} alt="" className={layout.logo === "badge" && !tube ? "logo-badge" : "logo-lockup"} />
-      <div className="label-copy">
-        <h2>{name}</h2>
-        <p className="label-net">Net wt {net}</p>
-        <p className="label-meta">Lot {lot}</p>
-        <p className="label-meta">
-          Made {made} · Best by {best}
-        </p>
-        <p className="label-inci">{inciOnWrap ? `Ingredients: ${inci}` : "Ingredients: see the carton."}</p>
-        {tube ? null : (
-          <p className="label-use">
-            {directions} {warnings}
-          </p>
-        )}
-        <p className="label-maker">{MAKER_LINE}</p>
-      </div>
+    <article className={`product-label ${layout.shape}${badge ? " with-badge" : ""}`} style={labelStyle(layout, fit.scale, fit.compact)}>
+      <LabelBody content={content} mode={mode} showInci={fit.showInci} showUse={fit.showUse} badge={badge} />
     </article>
+  );
+}
+
+function LabelBody({ content, mode, showInci, showUse, badge }: { content: LabelContent; mode: LabelMode; showInci: boolean; showUse: boolean; badge: boolean }) {
+  if (mode === "ingredients") {
+    // On an ingredient label, showUse means "room for the product name and maker line too".
+    return (
+      <>
+        {showUse ? <h2 className="label-name small">{content.name}</h2> : null}
+        <p className="label-inci">
+          <b>Ingredients:</b> {content.inci}
+        </p>
+        <p className="label-meta">
+          Lot {content.lot} · Best by {content.best}
+        </p>
+        {showUse ? <p className="label-maker">{MAKER_LINE}</p> : null}
+      </>
+    );
+  }
+  return (
+    <>
+      <img src={content.logo} alt="" className={badge ? "label-logo badge" : "label-logo"} />
+      <h2 className="label-name">{content.name}</h2>
+      <p className="label-net">Net wt {content.net}</p>
+      <p className="label-meta">
+        Lot {content.lot} · Made {content.made} · Best by {content.best}
+      </p>
+      {showUse ? (
+        <p className="label-use">
+          {content.directions} {content.warnings}
+        </p>
+      ) : null}
+      <p className="label-inci">
+        <b>Ingredients:</b> {showInci ? content.inci : "see ingredient label."}
+      </p>
+      <p className="label-maker">{MAKER_LINE}</p>
+    </>
+  );
+}
+
+/**
+ * Hidden, real-size copies of the label, one per variant the fitter may fall back to.
+ * Every size on the label is in points or inches times --k, so measuring here predicts the printout exactly.
+ */
+function LabelMeasure({ layout, content, mode }: { layout: AveryLayout; content: LabelContent; mode: LabelMode }) {
+  const badge = layout.logo === "badge" && layout.template !== "tube";
+  const variants: Variant[] = [];
+  for (const inci of [true, false]) for (const use of [true, false]) for (const compact of [false, true]) variants.push([inci, use, compact]);
+  return (
+    <div className="label-measure" aria-hidden="true">
+      {variants.map(([inci, use, compact]) => (
+        <div key={variantKey(inci, use, compact)} style={{ width: `${layout.widthIn}in`, height: `${layout.heightIn}in` }}>
+          <article
+            className={`product-label ${layout.shape}${badge ? " with-badge" : ""}`}
+            style={labelStyle(layout, 1, compact)}
+            data-variant={variantKey(inci, use, compact)}
+          >
+            <LabelBody content={content} mode={mode} showInci={inci} showUse={use} badge={badge} />
+          </article>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** [ingredients shown, directions and warnings shown, compact sizes] */
+type Variant = [boolean, boolean, boolean];
+
+function variantKey(inci: boolean, use: boolean, compact: boolean): string {
+  return `${inci ? "inci" : "noinci"}-${use ? "use" : "nouse"}-${compact ? "compact" : "full"}`;
+}
+
+function overflows(node: HTMLElement): boolean {
+  return node.scrollHeight > node.clientHeight + 0.5 || node.scrollWidth > node.clientWidth + 0.5;
+}
+
+/**
+ * Find the biggest text that fits. Order of preference: everything; without directions and warnings;
+ * without the ingredient list (it moves to an ingredient label). Text never shrinks below the 6 pt floor.
+ */
+function useLabelFit(layout: AveryLayout, content: LabelContent, mode: LabelMode, wantUse: boolean): LabelFit {
+  const [fit, setFit] = useState<LabelFit>({ scale: 1, showInci: true, showUse: wantUse, compact: false, clipped: false });
+  const [fontsReady, setFontsReady] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => live && setFontsReady((n) => n + 1));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const key = JSON.stringify([layout.widthIn, layout.heightIn, layout.shape, layout.logo, layout.template, content, mode, wantUse]);
+  useLayoutEffect(() => {
+    const attempt = ([inci, use, compact]: Variant): number | null => {
+      const node = document.querySelector<HTMLElement>(`.label-measure [data-variant="${variantKey(inci, use, compact)}"]`);
+      if (!node) return null;
+      const result = largestFittingScale((scale) => {
+        node.style.setProperty("--k", String(scale));
+        return !overflows(node);
+      }, 1, MAX_TEXT_SCALE);
+      node.style.setProperty("--k", "1");
+      return result;
+    };
+    // Keep as much as possible first, then make room: compact sizes, then drop directions, then move ingredients off.
+    const order: Variant[] =
+      mode === "ingredients"
+        ? [[true, true, false], [true, true, true], [true, false, true]]
+        : wantUse
+          ? [[true, true, false], [true, true, true], [true, false, false], [true, false, true], [false, true, false], [false, false, false], [false, false, true]]
+          : [[true, false, false], [true, false, true], [false, false, false], [false, false, true]];
+    for (const variant of order) {
+      const scale = attempt(variant);
+      if (scale != null) {
+        setFit({ scale, showInci: variant[0], showUse: variant[1], compact: variant[2], clipped: false });
+        return;
+      }
+    }
+    const last = order[order.length - 1];
+    setFit({ scale: 1, showInci: last[0], showUse: last[1], compact: last[2], clipped: true });
+  }, [key, fontsReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  return fit;
+}
+
+/** One label at its true proportions, enlarged to be easy to read on screen. */
+function LabelPreview({ layout, content, mode, fit }: { layout: AveryLayout; content: LabelContent; mode: LabelMode; fit: LabelFit }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1.4);
+  const widthPx = layout.widthIn * PX_PER_IN;
+  useEffect(() => {
+    const node = frame.current;
+    if (!node) return;
+    const update = () => setScale(Math.max(0.5, Math.min(2, (node.clientWidth || widthPx) / widthPx)));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [widthPx]);
+  return (
+    <div className="label-preview-frame" ref={frame} data-testid="label-preview">
+      <div style={{ width: widthPx * scale, height: layout.heightIn * PX_PER_IN * scale, margin: "0 auto" }}>
+        <div
+          className={`label-slot preview ${layout.shape}`}
+          style={{ position: "relative", width: `${layout.widthIn}in`, height: `${layout.heightIn}in`, transform: `scale(${scale})`, transformOrigin: "top left" }}
+        >
+          <ProductLabel layout={layout} content={content} mode={mode} fit={fit} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The whole Letter sheet, scaled down to the width of the dialog. It is the same markup that prints. */
+function SheetPreview({ children }: { children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.42);
+  useEffect(() => {
+    const node = frame.current;
+    if (!node) return;
+    const fit = () => setScale(Math.max(0.22, Math.min(1, (node.clientWidth || 320) / (8.5 * PX_PER_IN))));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="sheet-frame" ref={frame} style={{ height: `${11 * scale}in` }} data-testid="label-sheet">
+      <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>{children}</div>
+    </div>
+  );
+}
+
+function CustomSheetFields({ layout, onChange }: { layout: AveryLayout; onChange: (patch: Partial<AveryLayout>) => void }) {
+  const num = (label: string, key: keyof AveryLayout, hint?: string, step = "0.0625") => (
+    <label className="field">
+      <span>{label}</span>
+      <input
+        type="number"
+        step={step}
+        min={0}
+        value={layout[key] as number}
+        onChange={(event) => onChange({ [key]: Number(event.target.value) })}
+      />
+      {hint ? <small>{hint}</small> : null}
+    </label>
+  );
+  return (
+    <div className="card stack" data-testid="custom-sheet">
+      <p className="muted">
+        Use the numbers from the label package or the maker's template page, in inches. Pitch is the distance from one label's edge to the same edge of the
+        next label.
+      </p>
+      <div className="fields cols-3">
+        <label className="field">
+          <span>Shape</span>
+          <select value={layout.shape} onChange={(event) => onChange({ shape: event.target.value === "round" ? "round" : "rect" })}>
+            <option value="rect">Rectangle</option>
+            <option value="round">Round</option>
+          </select>
+        </label>
+        {num(layout.shape === "round" ? "Diameter" : "Label width", "widthIn")}
+        {layout.shape === "round" ? null : num("Label height", "heightIn")}
+        {num("Columns", "columns", undefined, "1")}
+        {num("Rows", "rows", undefined, "1")}
+        {num("Top margin", "topIn", "Sheet top to the first row")}
+        {num("Left margin", "leftIn", "Sheet left to the first column")}
+        {num("Horizontal pitch", "pitchXIn")}
+        {num("Vertical pitch", "pitchYIn")}
+      </div>
+    </div>
   );
 }

@@ -168,6 +168,135 @@ export const AVERY_LAYOUTS: AveryLayout[] = [
   },
 ];
 
+export const SHEET_WIDTH_IN = 8.5;
+export const SHEET_HEIGHT_IN = 11;
+export const CUSTOM_LAYOUT_ID = "custom";
+
+/** Smallest ingredient-list size the fitter will use. Below this the list moves to its own label. */
+export const MIN_INGREDIENT_PT = 6;
+/** Text may grow to this multiple of the base sizes when a label has room. */
+export const MAX_TEXT_SCALE = 2.4;
+
+/** Text sizes in points and logo height in inches at scale 1. The fitter multiplies them all by one factor. */
+export interface LabelSizes {
+  namePt: number;
+  netPt: number;
+  metaPt: number;
+  ingredientPt: number;
+  usePt: number;
+  makerPt: number;
+  logoIn: number;
+}
+
+/** Base sizes: the ingredient list starts at the legibility floor, and every other line keeps its proportion to it. */
+export function baseSizes(layout: Pick<AveryLayout, "logo" | "template">, compact = false): LabelSizes {
+  const badge = layout.logo === "badge" && layout.template !== "tube";
+  if (compact) {
+    // A tight label keeps the ingredient list at the floor and gives up a little logo and heading size instead.
+    return { namePt: 8.5, netPt: 6.5, metaPt: 6, ingredientPt: MIN_INGREDIENT_PT, usePt: 6, makerPt: 6, logoIn: badge ? 0.55 : 0.2 };
+  }
+  return {
+    namePt: 10,
+    netPt: 7,
+    metaPt: 6.5,
+    ingredientPt: MIN_INGREDIENT_PT,
+    usePt: 6,
+    makerPt: 6.5,
+    logoIn: badge ? 0.7 : 0.26,
+  };
+}
+
+export function scaledSizes(layout: Pick<AveryLayout, "logo" | "template">, scale: number, compact = false): LabelSizes {
+  const base = baseSizes(layout, compact);
+  return {
+    namePt: base.namePt * scale,
+    netPt: base.netPt * scale,
+    metaPt: base.metaPt * scale,
+    ingredientPt: base.ingredientPt * scale,
+    usePt: base.usePt * scale,
+    makerPt: base.makerPt * scale,
+    logoIn: base.logoIn * scale,
+  };
+}
+
+/**
+ * Padding in inches that keeps text inside the printable face.
+ * A round label uses the square inscribed in the circle, so no corner of a text line can fall off the edge.
+ */
+export function safePaddingIn(layout: Pick<AveryLayout, "shape" | "widthIn" | "heightIn">): { x: number; y: number } {
+  if (layout.shape === "round") {
+    const diameter = Math.min(layout.widthIn, layout.heightIn);
+    const inset = (diameter * (1 - Math.SQRT1_2)) / 2;
+    return { x: inset + 0.02, y: inset + 0.02 };
+  }
+  const edge = Math.min(0.14, Math.max(0.06, Math.min(layout.widthIn, layout.heightIn) * 0.05));
+  return { x: edge, y: edge };
+}
+
+/**
+ * Largest scale in [min, max] for which `fits` is true, by bisection. Null when even `min` does not fit.
+ * `fits` must be monotonic: true below some scale, false above it.
+ */
+export function largestFittingScale(fits: (scale: number) => boolean, min = 1, max = MAX_TEXT_SCALE, steps = 12): number | null {
+  if (!fits(min)) return null;
+  if (fits(max)) return max;
+  let low = min;
+  let high = max;
+  for (let i = 0; i < steps; i += 1) {
+    const mid = (low + high) / 2;
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+
+/** Problems with a sheet definition, in plain words. Empty when it can be printed. */
+export function layoutProblems(layout: AveryLayout): string[] {
+  const problems: string[] = [];
+  const numbers = [layout.widthIn, layout.heightIn, layout.topIn, layout.leftIn, layout.pitchXIn, layout.pitchYIn];
+  if (numbers.some((value) => !Number.isFinite(value))) return ["Fill in every measurement."];
+  if (!(layout.widthIn > 0) || !(layout.heightIn > 0)) problems.push("Label width and height must be more than 0.");
+  if (!(layout.columns >= 1) || !(layout.rows >= 1) || !Number.isInteger(layout.columns) || !Number.isInteger(layout.rows)) {
+    problems.push("Columns and rows must be whole numbers, at least 1.");
+  }
+  if (layout.topIn < 0 || layout.leftIn < 0) problems.push("Margins cannot be negative.");
+  if (layout.columns > 1 && layout.pitchXIn + 1e-6 < layout.widthIn) problems.push("Horizontal pitch is smaller than the label width, so labels would overlap.");
+  if (layout.rows > 1 && layout.pitchYIn + 1e-6 < layout.heightIn) problems.push("Vertical pitch is smaller than the label height, so labels would overlap.");
+  const right = layout.leftIn + (layout.columns - 1) * layout.pitchXIn + layout.widthIn;
+  const bottom = layout.topIn + (layout.rows - 1) * layout.pitchYIn + layout.heightIn;
+  if (right > SHEET_WIDTH_IN + 0.01) problems.push(`The last column ends at ${right.toFixed(2)} in, past the 8.5 in sheet.`);
+  if (bottom > SHEET_HEIGHT_IN + 0.01) problems.push(`The last row ends at ${bottom.toFixed(2)} in, past the 11 in sheet.`);
+  return problems;
+}
+
+/** A starting point for a custom sheet: the first built-in sheet for that container type. */
+export function customLayoutFor(template: LabelTemplate, saved?: Partial<AveryLayout> | null): AveryLayout {
+  const base = layoutsFor(template)[0] ?? AVERY_LAYOUTS[0];
+  const shape = saved?.shape === "round" || saved?.shape === "rect" ? saved.shape : base.shape;
+  const pick = (key: keyof AveryLayout, fallback: number) => {
+    const value = saved?.[key];
+    return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  };
+  const widthIn = pick("widthIn", base.widthIn);
+  const heightIn = shape === "round" ? widthIn : pick("heightIn", base.heightIn);
+  return {
+    ...base,
+    id: CUSTOM_LAYOUT_ID,
+    name: "Custom sheet",
+    detail: "your measurements",
+    shape,
+    widthIn,
+    heightIn,
+    columns: Math.max(1, Math.round(pick("columns", base.columns))),
+    rows: Math.max(1, Math.round(pick("rows", base.rows))),
+    topIn: pick("topIn", base.topIn),
+    leftIn: pick("leftIn", base.leftIn),
+    pitchXIn: pick("pitchXIn", base.pitchXIn),
+    pitchYIn: pick("pitchYIn", base.pitchYIn),
+    radiusIn: shape === "round" ? widthIn / 2 : Math.min(0.125, widthIn / 4),
+  };
+}
+
 export function layoutsFor(template: LabelTemplate): AveryLayout[] {
   return AVERY_LAYOUTS.filter((layout) => layout.template === template);
 }
@@ -183,19 +312,6 @@ export function suggestTemplate(containerType: string | undefined, fillG: number
     return fillG >= 100 ? { template: "jar", layoutId: "5168" } : { template: "jar", layoutId: "5164-jar" };
   }
   return { template: "tube", layoutId: "94233" };
-}
-
-/** Room left on a tube wrap after the logo, name, net weight, lot, dates, and maker line. */
-export function tubeInciFits(layout: Pick<AveryLayout, "widthIn" | "heightIn">, inci: string): boolean {
-  const textWidth = Math.max(0.5, layout.widthIn - 0.18);
-  const fixed = 0.3 + 0.28 + 0.12 * 4;
-  const room = layout.heightIn - 0.12 - fixed;
-  if (room < 0.22) return false;
-  const lineIn = (5.5 / 72) * 1.2;
-  const charIn = (5.5 / 72) * 0.48;
-  const lines = Math.floor(room / lineIn);
-  const chars = Math.floor(textWidth / charIn);
-  return inci.length + "Ingredients: ".length <= lines * Math.max(24, chars);
 }
 
 export function defaultDirections(productType: "lip" | "bodyLotion"): string {
