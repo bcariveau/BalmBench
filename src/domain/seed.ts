@@ -188,6 +188,8 @@ export function mapContainer(raw: RawContainer): Container {
     approxFillG: raw.approxFillG,
     notes: raw.notes ?? "",
     bulk: containerBulk(raw),
+    // Filled from the bundled supplier catalog, which lists every pack size.
+    purchaseOptions: [],
     reorderThresholdUnits: 0,
   };
 }

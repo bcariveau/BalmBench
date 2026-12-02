@@ -649,3 +649,4 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
+.pack-qty input { width: 4.5rem; padding: 6px 8px; }

@@ -1,6 +1,6 @@
 import type { Ingredient, IngredientLot, Supplier } from "../types";
 import { repairSameDayExpiry } from "./migrate";
-import { planReorder } from "./reorder";
+import { offersFromOptions, planReorder } from "./reorder";
 import { comparePacks, stockStatus, supplierAlternatives } from "./stock";
 
 const suppliers: Supplier[] = [
@@ -77,7 +77,7 @@ describe("pack comparison", () => {
   });
 
   it("gives the best mix at each supplier for a need", () => {
-    const alternatives = supplierAlternatives(wax(), suppliers, 500, null);
+    const alternatives = supplierAlternatives(offersFromOptions(wax().purchaseOptions), suppliers, 500, null);
     expect(alternatives.map((alt) => alt.supplierId)).toEqual(["a", "b"]);
     expect(alternatives[0].solution.purchasedG).toBeGreaterThanOrEqual(500);
     expect(alternatives[0].standaloneTotal).toBeCloseTo(alternatives[0].solution.priceUSD + 8, 6);
@@ -106,5 +106,67 @@ describe("same-day expiry repair", () => {
     const lots = [lot({ id: "x", qtyRemainingG: 1, expirationDate: "2026-01-01" })];
     expect(repairSameDayExpiry([wax({ shelfLifeMonths: null })], lots)[0].expirationDate).toBe("");
     expect(repairSameDayExpiry([wax()], lots)[0].expirationDate).toBe("2026-01-01");
+  });
+});
+
+describe("reorder overrides", () => {
+  const base = {
+    ingredients: [wax({ minStock: { value: 0, unit: "g" as const } })],
+    suppliers,
+    formulas: [],
+    containers: [],
+    ingredientLots: [],
+    today: "2026-12-02",
+  };
+
+  it("scales an auto-quantity pack with the need and keeps fixed quantities as typed", () => {
+    const need = (grams: number) => ({ ...base, ingredients: [wax({ minStock: { value: grams, unit: "g" as const } })], plans: [] });
+    const small = planReorder({ ...need(500), overrides: { wax: [{ optionId: "a-4oz", qty: null }] } });
+    expect(small.materials[0].lines).toEqual([expect.objectContaining({ optionId: "a-4oz", qty: 5 })]);
+    expect(small.materials[0].overridden).toBe(true);
+    const big = planReorder({ ...need(2000), overrides: { wax: [{ optionId: "a-4oz", qty: null }] } });
+    expect(big.materials[0].lines[0].qty).toBe(18);
+
+    const mixed = planReorder({ ...need(500), overrides: { wax: [{ optionId: "a-1lb", qty: 1 }, { optionId: "a-4oz", qty: null }] } });
+    expect(mixed.materials[0].lines.map((line) => [line.optionId, line.qty])).toEqual([
+      ["a-1lb", 1],
+      ["a-4oz", 1],
+    ]);
+  });
+
+  it("warns when fixed quantities fall short and still keeps the planner's pick for reset", () => {
+    const plan = planReorder({ ...base, ingredients: [wax({ minStock: { value: 1000, unit: "g" as const } })], plans: [], overrides: { wax: [{ optionId: "a-4oz", qty: 1 }] } });
+    expect(plan.materials[0].warnings[0]).toMatch(/cover 113.4 of the 1000 g/);
+    expect(plan.materials[0].auto?.lines.length).toBeGreaterThan(0);
+    expect(plan.suggestions.every((item) => item.ingredientId !== "wax")).toBe(true);
+  });
+
+  it("orders containers for planned batches and minimum stock from their pack options", () => {
+    const plan = planReorder({
+      ...base,
+      ingredients: [],
+      containers: [
+        {
+          id: "tube",
+          name: "Tube",
+          type: "tube",
+          sizeLabel: "0.15 oz",
+          approxFillG: 4.25,
+          notes: "",
+          bulk: { supplier: "", packLabel: "", packSizeG: 0, packQty: 0, priceUsd: 0, url: "", checkedDate: "", entryAmount: 0, entryUnit: "g" },
+          purchaseOptions: [
+            { id: "t24", supplierId: "a", packQty: 24, priceUSD: 7.68, url: "", checkedDate: "", notes: "" },
+            { id: "t144", supplierId: "a", packQty: 144, priceUSD: 24.48, url: "", checkedDate: "", notes: "" },
+          ],
+          reorderThresholdUnits: 30,
+        },
+      ],
+      containerLots: [{ id: "l", containerId: "tube", lotCode: "", supplier: "", qtyRemaining: 10, qtyOriginal: 10, paidUsd: 0, unitCostUsd: 0, purchaseDate: "", expirationDate: "", notes: "" }],
+      plans: [],
+    });
+    const tube = plan.materials.find((item) => item.kind === "container");
+    expect(tube).toMatchObject({ ingredientId: "container:tube", itemId: "tube", onHandG: 10, requiredG: 20 });
+    expect(tube?.lines[0]).toMatchObject({ optionId: "t144", qty: 1, label: "144-pack" });
+    expect(plan.orders[0].lines[0].label).toBe("144-pack");
   });
 });

@@ -68,6 +68,8 @@ export interface PurchaseOption {
   priceUSD: number;
   url: string;
   checkedDate: string;
+  /** Grade or variant, e.g. "Certified organic". Tells two same-size packs from one supplier apart. */
+  notes?: string;
 }
 
 /** A stock target stored in the unit the maker entered. */
@@ -98,6 +100,18 @@ export interface Ingredient {
   reorderThresholdG: number;
 }
 
+/** One purchasable pack of empty containers: how many come in it and what it costs. */
+export interface ContainerPurchaseOption {
+  id: string;
+  supplierId: string;
+  packQty: number;
+  priceUSD: number;
+  url: string;
+  checkedDate: string;
+  /** Color, material, stock number: anything that tells two same-size packs apart. */
+  notes: string;
+}
+
 export interface Container {
   id: string;
   name: string;
@@ -105,7 +119,9 @@ export interface Container {
   sizeLabel: string;
   approxFillG: number;
   notes: string;
+  /** Legacy single pack price. Purchase options take over when there are any. */
   bulk: BulkPrice;
+  purchaseOptions: ContainerPurchaseOption[];
   reorderThresholdUnits: number;
 }
 
