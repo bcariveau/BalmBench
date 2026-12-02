@@ -24,7 +24,7 @@ export function CostingView() {
   const [formulaId, setFormulaId] = useState(recipes[0]?.formula.id ?? "");
   const selected = recipes.find((item) => item.formula.id === formulaId) ?? recipes[0];
   const [containerId, setContainerId] = useState(selected?.version.defaultContainerId ?? state.containers[0]?.id ?? "");
-  const [mode, setMode] = useState<"weight" | "count">(selected?.formula.preferredBatch.mode ?? "count");
+  const [mode, setMode] = useState<"weight" | "count">("count");
   const [slots, setSlots] = useState<SizeSlot[]>([
     { id: "a", amount: 12 },
     { id: "b", amount: 24 },

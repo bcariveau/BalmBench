@@ -78,7 +78,7 @@ export function App() {
             <IconGear /> Settings
           </button>
         </aside>
-        <main>
+        <main className="main">
           {route.tab === "recipes" ? <RecipesView formulaId={route.formulaId} /> : null}
           {route.tab === "batch" ? <BatchView prefill={route.batch} /> : null}
           {route.tab === "inventory" ? <InventoryView segment={route.segment} /> : null}

@@ -15,7 +15,9 @@ describe("Avery label sheets", () => {
     expect(layoutsFor("tube").length).toBeGreaterThanOrEqual(3);
     expect(layoutsFor("tin").every((layout) => layout.shape === "round" && layout.logo === "lockup")).toBe(true);
     expect(suggestTemplate("jar", 113.4)).toEqual({ template: "jar", layoutId: "5168" });
-    expect(suggestTemplate("tube", 4.25).layoutId).toBe("5163");
+    expect(suggestTemplate("tube", 4.25).layoutId).toBe("94233");
+    expect(layoutsFor("tube").map((layout) => layout.id)).toEqual(["94233", "94093", "ol421"]);
+    expect(layoutsFor("tube").some((layout) => layout.id.startsWith("516"))).toBe(false);
     expect(AVERY_LAYOUTS.find((layout) => layout.id === "5168")?.logo).toBe("badge");
   });
 });

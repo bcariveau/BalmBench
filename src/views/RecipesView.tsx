@@ -8,7 +8,7 @@ import { blankVersion, createSeedState } from "../domain/seed";
 import { displayToGrams, formatBench, formatMass, gramsToDisplay, netWeightLabel } from "../domain/units";
 import { cloneFormula, commitDraft, latestVersion, nextVersionLabel, restoreAsNewVersion, startDraft } from "../domain/versions";
 import { useStore } from "../state/Store";
-import { Badge, useNarrow } from "../ui/bits";
+import { Badge, NamePicker, useNarrow } from "../ui/bits";
 import { InciDialog } from "../ui/InciDialog";
 import { LabelDialog } from "../ui/LabelDialog";
 import { navigate } from "../ui/router";
@@ -32,7 +32,7 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
   const [note, setNote] = useState("");
   const [history, setHistory] = useState(false);
   const [inciOpen, setInciOpen] = useState(false);
-  const [labelsOpen, setLabelsOpen] = useState(false);
+  const [labelsOpen, setLabelsOpen] = useState(() => new URLSearchParams((window.location.hash.split("?")[1] ?? "")).get("labels") === "1");
   const [batch, setBatch] = useState<PreferredBatch | null>(null);
   const [compareA, setCompareA] = useState("");
   const [compareB, setCompareB] = useState("");
@@ -296,21 +296,6 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
                   </button>
                 </>
               )}
-              <button
-                className="btn danger"
-                type="button"
-                onClick={() => {
-                  if (state.batches.some((batch) => batch.formulaId === formula.id)) {
-                    window.alert("Completed batches still point at this formula, so it stays in the book.");
-                    return;
-                  }
-                  if (!window.confirm("Delete this formula?")) return;
-                  mutate((current) => ({ ...current, formulas: current.formulas.filter((item) => item.id !== formula.id) }));
-                  navigate("/recipes");
-                }}
-              >
-                Delete
-              </button>
             </div>
 
             {shown ? (
@@ -346,6 +331,25 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
             ) : selected ? (
               <RecipeRead version={selected} ingredients={state.ingredients} containers={state.containers} system={state.settings.unitSystem} batch={batch ?? formula.preferredBatch} />
             ) : null}
+
+            <details className="more-menu card">
+              <summary className="btn ghost">More</summary>
+              <button
+                className="btn danger"
+                type="button"
+                onClick={() => {
+                  if (state.batches.some((item) => item.formulaId === formula.id)) {
+                    window.alert("Completed batches still point at this formula, so it stays in the book.");
+                    return;
+                  }
+                  if (!window.confirm("Delete this formula?")) return;
+                  mutate((current) => ({ ...current, formulas: current.formulas.filter((item) => item.id !== formula.id) }));
+                  navigate("/recipes");
+                }}
+              >
+                Delete formula
+              </button>
+            </details>
 
             {history ? (
               <article className="card stack">
@@ -796,6 +800,14 @@ function DiffPanel({
   );
 }
 
+function containerNoun(type: string): string {
+  const name = type.toLowerCase();
+  if (name.includes("tube")) return "tubes";
+  if (name.includes("tin")) return "tins";
+  if (name.includes("jar")) return "jars";
+  return "containers";
+}
+
 function BatchSizer({
   version,
   containers,
@@ -838,16 +850,15 @@ function BatchSizer({
           Total weight
         </button>
       </div>
-      <label className="field">
-        <span>Container</span>
-        <select value={container?.id ?? ""} onChange={(event) => onChange({ ...batch, containerId: event.target.value })}>
-          {ordered.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name} · {item.sizeLabel} · fill {formatMass(item.approxFillG, system)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <NamePicker
+        label="Container"
+        value={container?.id ?? ""}
+        onChange={(id) => onChange({ ...batch, containerId: id })}
+        options={ordered.map((item) => ({
+          id: item.id,
+          label: `${item.name} · ${item.sizeLabel} · fill ${formatMass(item.approxFillG, system)}`,
+        }))}
+      />
       {batch.mode === "count" ? (
         <div className="fields cols-2">
           <label className="field">
@@ -879,7 +890,7 @@ function BatchSizer({
       <p className="muted">
         {batch.mode === "count"
           ? `${batch.containerCount} × ${container?.sizeLabel ?? "container"}${batch.overagePct ? ` plus ${batch.overagePct}% overage` : ""}`
-          : `${formatMass(scaled.batchG, system)} total${container ? ` · about ${scaled.units} ${container.sizeLabel}` : ""}`}
+          : `${formatMass(scaled.batchG, system)} total${container ? ` · about ${scaled.units} × ${container.sizeLabel} ${containerNoun(container.type)}` : ""}`}
         . Each unit labels as {netWeightLabel(container?.approxFillG ?? 0)}.
       </p>
       <div className="list">
@@ -893,9 +904,11 @@ function BatchSizer({
           );
         })}
       </div>
-      <button className="btn primary" type="button" onClick={() => onMake({ ...batch, containerId: container?.id ?? null, weightG: batch.mode === "weight" ? batch.weightG : scaled.batchG })}>
-        Make this batch
-      </button>
+      <div className="make-bar">
+        <button className="btn primary" type="button" onClick={() => onMake({ ...batch, containerId: container?.id ?? null, weightG: batch.mode === "weight" ? batch.weightG : scaled.batchG })}>
+          Make this batch
+        </button>
+      </div>
     </article>
   );
 }

@@ -39,6 +39,7 @@ export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
   const [message, setMessage] = useState("");
   const [confirmShort, setConfirmShort] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [unchecked, setUnchecked] = useState<{ ingredients: string[]; steps: string[] }>({ ingredients: [], steps: [] });
 
   useEffect(() => {
     if (!version) return;
@@ -400,7 +401,7 @@ export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
           rd={rd}
           onRd={setRd}
           onClose={() => setWorkshop(false)}
-          onComplete={() => {
+          onComplete={(left) => {
             if (!lotCode.trim()) {
               setMessage("Add a batch lot code.");
               return;
@@ -409,6 +410,7 @@ export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
               setMessage("Blocking safety errors stop this batch unless you check the personal R&D override.");
               return;
             }
+            setUnchecked(left);
             setConfirmOpen(true);
           }}
         />
@@ -433,6 +435,8 @@ export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
             ) : (
               <p>Stock covers this batch.</p>
             )}
+            {unchecked.ingredients.length ? <p>Still unchecked: {unchecked.ingredients.join(", ")}.</p> : null}
+            {unchecked.steps.length ? <p>Steps not checked: {unchecked.steps.length}.</p> : null}
             <div className="cluster">
               <button className="btn ghost" type="button" onClick={() => setConfirmOpen(false)}>
                 Cancel
@@ -504,7 +508,7 @@ function Workshop({
   rd: boolean;
   onRd: (value: boolean) => void;
   onClose: () => void;
-  onComplete: () => void;
+  onComplete: (left: { ingredients: string[]; steps: string[] }) => void;
 }) {
   const wake = useWakeLock();
   const [checked, setChecked] = useState<Record<string, boolean>>({});
@@ -513,6 +517,8 @@ function Workshop({
     if (phase === "oil") return version.phaseTempsC.oilHeat ?? version.phaseTempsC.melt;
     return version.phaseTempsC.coolDownAdd;
   };
+  const orderedLines = PHASES.flatMap((phase) => plan.lines.filter((line) => line.phase === phase));
+  const openLine = orderedLines.find((line) => !checked[line.ingredientId]);
   const openStep = version.steps.findIndex((_, index) => !checked[`step-${index}`]);
   const stepNumber = openStep === -1 ? version.steps.length : openStep + 1;
   const pour = formatTempParts(version.phaseTempsC.pour);
@@ -523,7 +529,7 @@ function Workshop({
           <h1>{name}</h1>
           <p className="muted">{lotCode}</p>
         </div>
-        <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
+        <button className="icon-btn workshop-close" type="button" aria-label="Close" onClick={onClose}>
           ×
         </button>
       </div>
@@ -539,16 +545,7 @@ function Workshop({
         <p className="muted">Screen wake lock is unavailable here. On Android Chrome, open the installed BalmBench app or the site directly.</p>
       ) : null}
       {message ? <p className="banner danger">{message}</p> : null}
-      {plan.shortages.length ? (
-        <div className="banner danger" data-testid="workshop-short">
-          <strong>Short stock</strong>
-          {plan.shortages.map((item) => (
-            <p key={`${item.kind}-${item.id}`}>
-              {item.name}: need {item.unit === "g" ? formatMass(item.needed, system) : `${formatAmount(item.needed)} units`}, have {item.unit === "g" ? formatMass(item.available, system) : formatAmount(item.available)}, short {item.unit === "g" ? formatMass(item.needed - item.available, system) : formatAmount(item.needed - item.available)}
-            </p>
-          ))}
-        </div>
-      ) : null}
+      {plan.shortages.length ? <ShortStock shortages={plan.shortages} system={system} /> : null}
       {blocking ? (
         <label className="check">
           <input type="checkbox" checked={rd} onChange={(event) => onRd(event.target.checked)} />
@@ -571,7 +568,7 @@ function Workshop({
               ) : null}
             </div>
             {lines.map((line) => (
-              <label key={line.ingredientId} className="check-row">
+              <label key={line.ingredientId} className={openLine?.ingredientId === line.ingredientId ? "check-row step-current" : "check-row"}>
                 <input
                   type="checkbox"
                   checked={Boolean(checked[line.ingredientId])}
@@ -620,10 +617,42 @@ function Workshop({
         ))}
       </section>
       <div className="workshop-bar">
-        <button className="btn primary" type="button" onClick={onComplete}>
+        <button
+          className="btn primary"
+          type="button"
+          onClick={() =>
+            onComplete({
+              ingredients: orderedLines.filter((line) => !checked[line.ingredientId]).map((line) => line.name),
+              steps: version.steps.filter((_, index) => !checked[`step-${index}`]),
+            })
+          }
+        >
           Complete batch
         </button>
       </div>
+    </div>
+  );
+}
+
+function ShortStock({
+  shortages,
+  system,
+}: {
+  shortages: NonNullable<ReturnType<typeof buildBatchPlan>>["shortages"];
+  system: "metric" | "imperial";
+}) {
+  const [open, setOpen] = useState(false);
+  const line = (item: (typeof shortages)[number]) =>
+    `${item.name}: need ${item.unit === "g" ? formatMass(item.needed, system) : `${formatAmount(item.needed)}`}, have ${item.unit === "g" ? formatMass(item.available, system) : formatAmount(item.available)}`;
+  return (
+    <div className="banner danger workshop-short" data-testid="workshop-short">
+      <div className="split">
+        <strong>Short stock · {shortages.length}</strong>
+        <button className="btn ghost" type="button" onClick={() => setOpen((value) => !value)}>
+          {open ? "Hide" : "Show all"}
+        </button>
+      </div>
+      {open ? shortages.map((item) => <p key={`${item.kind}-${item.id}`}>{line(item)}</p>) : null}
     </div>
   );
 }

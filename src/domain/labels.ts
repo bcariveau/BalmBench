@@ -22,58 +22,64 @@ export interface AveryLayout {
   radiusIn: number;
 }
 
-/** US Letter die lines for common Avery sheets. Pitch is left-to-left and top-to-top. */
+/**
+ * US Letter die lines. Pitch is left-to-left and top-to-top.
+ * Tube sheets are the lip-balm wraps (not shipping labels).
+ * 94233 margins: Avery blank 94233 (top/bottom 1.125 in, left/right 0.65625 in).
+ * 94093 margins: Avery blank 94093 (top/bottom 0.6875 in, left/right 0.4844 in).
+ * OL421 margins: OnlineLabels OL421 spec.
+ */
 export const AVERY_LAYOUTS: AveryLayout[] = [
   {
-    id: "5163",
+    id: "94233",
     template: "tube",
-    name: "Avery 5163",
-    detail: "4 × 2 in · 10 per sheet · tube wrap",
+    name: "Avery 94233",
+    detail: "2³⁄₁₆ × 1¹³⁄₁₆ in · 12 per sheet · tube wrap",
     logo: "lockup",
     shape: "rect",
-    widthIn: 4,
-    heightIn: 2,
-    columns: 2,
+    widthIn: 2.1875,
+    heightIn: 1.8125,
+    columns: 3,
+    rows: 4,
+    topIn: 1.125,
+    leftIn: 0.65625,
+    pitchXIn: 2.5,
+    pitchYIn: 2.3125,
+    radiusIn: 0.125,
+  },
+  {
+    id: "94093",
+    template: "tube",
+    name: "Avery 94093",
+    detail: "2³⁄₁₆ × 2⅛ in · 12 per sheet · cap seal",
+    logo: "lockup",
+    shape: "rect",
+    widthIn: 2.1875,
+    heightIn: 2.125,
+    columns: 3,
+    rows: 4,
+    topIn: 0.6875,
+    leftIn: 0.4844,
+    pitchXIn: 2.67185,
+    pitchYIn: 2.5,
+    radiusIn: 0.1,
+  },
+  {
+    id: "ol421",
+    template: "tube",
+    name: "OnlineLabels OL421",
+    detail: "2.125 × 1.6875 in · 15 per sheet · tube wrap",
+    logo: "lockup",
+    shape: "rect",
+    widthIn: 2.125,
+    heightIn: 1.6875,
+    columns: 3,
     rows: 5,
     topIn: 0.5,
-    leftIn: 0.15625,
-    pitchXIn: 4.1875,
-    pitchYIn: 2,
-    radiusIn: 0.125,
-  },
-  {
-    id: "5160",
-    template: "tube",
-    name: "Avery 5160",
-    detail: "2⅝ × 1 in · 30 per sheet · short wrap",
-    logo: "lockup",
-    shape: "rect",
-    widthIn: 2.625,
-    heightIn: 1,
-    columns: 3,
-    rows: 10,
-    topIn: 0.5,
-    leftIn: 0.1875,
-    pitchXIn: 2.75,
-    pitchYIn: 1,
+    leftIn: 0.5,
+    pitchXIn: 2.6875,
+    pitchYIn: 2.07812,
     radiusIn: 0.0625,
-  },
-  {
-    id: "5164-tube",
-    template: "tube",
-    name: "Avery 5164",
-    detail: "4 × 3⅓ in · 6 per sheet · wide wrap",
-    logo: "lockup",
-    shape: "rect",
-    widthIn: 4,
-    heightIn: 3.333,
-    columns: 2,
-    rows: 3,
-    topIn: 0.5,
-    leftIn: 0.15625,
-    pitchXIn: 4.1875,
-    pitchYIn: 3.333,
-    radiusIn: 0.125,
   },
   {
     id: "22807",
@@ -176,7 +182,20 @@ export function suggestTemplate(containerType: string | undefined, fillG: number
   if (type.includes("jar") || type.includes("lotion")) {
     return fillG >= 100 ? { template: "jar", layoutId: "5168" } : { template: "jar", layoutId: "5164-jar" };
   }
-  return { template: "tube", layoutId: "5163" };
+  return { template: "tube", layoutId: "94233" };
+}
+
+/** Room left on a tube wrap after the logo, name, net weight, lot, dates, and maker line. */
+export function tubeInciFits(layout: Pick<AveryLayout, "widthIn" | "heightIn">, inci: string): boolean {
+  const textWidth = Math.max(0.5, layout.widthIn - 0.18);
+  const fixed = 0.3 + 0.28 + 0.12 * 4;
+  const room = layout.heightIn - 0.12 - fixed;
+  if (room < 0.22) return false;
+  const lineIn = (5.5 / 72) * 1.2;
+  const charIn = (5.5 / 72) * 0.48;
+  const lines = Math.floor(room / lineIn);
+  const chars = Math.floor(textWidth / charIn);
+  return inci.length + "Ingredients: ".length <= lines * Math.max(24, chars);
 }
 
 export function defaultDirections(productType: "lip" | "bodyLotion"): string {

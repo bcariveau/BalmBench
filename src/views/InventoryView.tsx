@@ -194,7 +194,7 @@ function RawMaterials() {
                 <span className="inv-name">{item.name}</span>
                 <span className="inv-qty">{formatMass(onHand, system)}</span>
                 <span className="inv-meta">
-                  {isLiquidCategory(item.category) ? `${formatQuantity(onHand, system, item.category)} · ` : ""}
+                  {isLiquidCategory(item.category) && onHand > 0 ? `${formatQuantity(onHand, system, item.category)} · ` : ""}
                   {cost == null ? "No bulk price" : `${money(cost, 4)}/g`}
                   {" · "}
                   <span className={days != null && days < 0 ? "hot" : days != null && days <= 60 ? "soon" : ""}>
