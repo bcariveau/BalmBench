@@ -1,7 +1,8 @@
 import { createSeedState } from "./seed";
 import { bulkFromIngredient, migrateBundle, migrateState, purchaseOptionFromBulk, supplierForBulkName } from "./migrate";
-import { effectiveCostPerG, optionGrams, packPhrase } from "./catalog";
+import { effectiveCostPerG, optionCostPerG, optionGrams, packPhrase } from "./catalog";
 import { UNKNOWN_SUPPLIER_ID } from "./suppliers";
+import type { Supplier } from "../types";
 
 describe("v1 data migration", () => {
   it("turns the active quote and a cost override into one bulk pack", () => {
@@ -18,7 +19,7 @@ describe("v1 data migration", () => {
     expect(bulk.entryAmount).toBe(5);
     expect(bulk.packSizeG).toBe(2268);
     expect(bulk.priceUsd).toBeCloseTo(0.02 * 2268, 4);
-    const suppliers: { id: string; name: string; flatShippingUSD: number; freeShippingThresholdUSD: number | null; notes: string; sourceUrl: string }[] = [];
+    const suppliers: Supplier[] = [];
     const supplierId = supplierForBulkName(bulk.supplier, suppliers);
     expect(supplierId).not.toBe(UNKNOWN_SUPPLIER_ID);
     expect(effectiveCostPerG({ purchaseOptions: [purchaseOptionFromBulk("wax", bulk, supplierId)], category: "wax" })).toBeCloseTo(0.02, 4);
@@ -168,7 +169,7 @@ describe("v1 data migration", () => {
     expect(local.settings.theme).toBe("dark");
     expect(local.ingredients[0].purchaseOptions[0].priceUSD).toBeCloseTo(ingredient.purchaseOptions[0].priceUSD, 4);
     expect(local.ingredients[0].purchaseOptions[0].sizeUnit).toBe(ingredient.purchaseOptions[0].sizeUnit);
-    expect(effectiveCostPerG(local.ingredients[0])).toBeCloseTo(effectiveCostPerG(ingredient) ?? 0, 4);
+    expect(effectiveCostPerG(local.ingredients[0])).toBeCloseTo(optionCostPerG(pack) ?? 0, 4);
     expect(local.ingredientLots[0].paidUsd).toBeCloseTo(0.0264 * 200, 6);
     expect(local.formulas[0].preferredBatch.mode).toBe("weight");
     expect(local.formulas[0].preferredBatch.weightG).toBe(v2.formulas[0].versions[0].batchSizeDefaultG);

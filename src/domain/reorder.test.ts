@@ -309,8 +309,157 @@ describe("pack recommendation", () => {
   });
 });
 
-function supplier(id: string, flat: number, threshold: number | null): Supplier {
-  return { id, name: id.toUpperCase(), flatShippingUSD: flat, freeShippingThresholdUSD: threshold, notes: "", sourceUrl: "" };
+describe("shipping quotes", () => {
+  it("adds the handling fee on every order and waives a known flat rate at the threshold", () => {
+    const wax = ingredient({
+      id: "wax",
+      name: "Wax",
+      shelfLifeMonths: 24,
+      purchaseOptions: [option({ id: "pack", supplierId: "wholesale-supplies-plus", sizeValue: 100, priceUSD: 20 })],
+    });
+    const under = planReorder({
+      ...basePlan([wax]),
+      suppliers: [supplier("wholesale-supplies-plus", 8.95, 25, { name: "Wholesale Supplies Plus", handlingFeeUSD: 5.95 })],
+      plans: [batch(100)],
+    });
+    expect(under.orders[0].shipping).toBe(8.95);
+    expect(under.orders[0].handling).toBe(5.95);
+    expect(under.orders[0].total).toBeCloseTo(34.9, 2);
+    expect(under.shippingUnknown).toBe(false);
+
+    const oil = ingredient({
+      id: "oil",
+      name: "Oil",
+      shelfLifeMonths: 24,
+      purchaseOptions: [option({ id: "oil-pack", supplierId: "wholesale-supplies-plus", sizeValue: 100, priceUSD: 10 })],
+    });
+    const over = planReorder({
+      ...basePlan([wax, oil]),
+      suppliers: [supplier("wholesale-supplies-plus", 8.95, 25, { name: "Wholesale Supplies Plus", handlingFeeUSD: 5.95 })],
+      plans: [batch(100)],
+    });
+    expect(over.orders[0].subtotal).toBe(30);
+    expect(over.orders[0].shipping).toBe(0);
+    expect(over.orders[0].handling).toBe(5.95);
+    expect(over.orders[0].total).toBeCloseTo(35.95, 2);
+  });
+
+  it("treats a null flat rate as unknown, free at a threshold, and uses an estimate when one is set", () => {
+    const small = planReorder({
+      ...basePlan([
+        ingredient({
+          id: "wax",
+          name: "Wax",
+          shelfLifeMonths: null,
+          purchaseOptions: [option({ id: "pack", supplierId: "sks-bottle", sizeValue: 100, priceUSD: 100 })],
+        }),
+      ]),
+      suppliers: [supplier("sks-bottle", null, 275, { name: "SKS Bottle & Packaging" })],
+      plans: [batch(100)],
+    });
+    expect(small.orders[0].shipping).toBeNull();
+    expect(small.orders[0].shippingUnknown).toBe(true);
+    expect(small.orders[0].total).toBe(100);
+    expect(small.shippingUnknown).toBe(true);
+    expect(small.grandTotal).toBe(100);
+
+    const large = planReorder({
+      ...basePlan([
+        ingredient({
+          id: "wax",
+          name: "Wax",
+          shelfLifeMonths: null,
+          purchaseOptions: [option({ id: "pack", supplierId: "sks-bottle", sizeValue: 100, priceUSD: 300 })],
+        }),
+      ]),
+      suppliers: [supplier("sks-bottle", null, 275, { name: "SKS Bottle & Packaging" })],
+      plans: [batch(100)],
+    });
+    expect(large.orders[0].shipping).toBe(0);
+    expect(large.shippingUnknown).toBe(false);
+    expect(large.grandTotal).toBe(300);
+
+    const estimated = planReorder({
+      ...basePlan([
+        ingredient({
+          id: "wax",
+          name: "Wax",
+          shelfLifeMonths: null,
+          purchaseOptions: [option({ id: "pack", supplierId: "bramble-berry", sizeValue: 100, priceUSD: 12 })],
+        }),
+      ]),
+      suppliers: [supplier("bramble-berry", null, null, { name: "Bramble Berry", userShippingEstimateUSD: 9 })],
+      plans: [batch(100)],
+    });
+    expect(estimated.orders[0].shipping).toBe(9);
+    expect(estimated.orders[0].shippingEstimated).toBe(true);
+    expect(estimated.orders[0].shippingUnknown).toBe(false);
+    expect(estimated.grandTotal).toBe(21);
+  });
+
+  it("does not treat unknown shipping as zero when suggesting a consolidation", () => {
+    const unknown = planReorder({
+      ...basePlan([
+        ingredient({
+          id: "wax",
+          name: "Wax",
+          shelfLifeMonths: null,
+          purchaseOptions: [
+            option({ id: "from-a", supplierId: "a", sizeValue: 100, priceUSD: 5 }),
+            option({ id: "from-b", supplierId: "b", sizeValue: 100, priceUSD: 6 }),
+          ],
+        }),
+        ingredient({
+          id: "oil",
+          name: "Oil",
+          shelfLifeMonths: null,
+          purchaseOptions: [option({ id: "oil", supplierId: "b", sizeValue: 100, priceUSD: 28 })],
+        }),
+      ]),
+      suppliers: [supplier("a", null, null), supplier("b", 10, 30)],
+      plans: [batch(100)],
+    });
+    expect(unknown.suggestions.some((item) => item.kind === "move")).toBe(false);
+
+    const estimated = planReorder({
+      ...basePlan([
+        ingredient({
+          id: "wax",
+          name: "Wax",
+          shelfLifeMonths: null,
+          purchaseOptions: [
+            option({ id: "from-a", supplierId: "a", sizeValue: 100, priceUSD: 5 }),
+            option({ id: "from-b", supplierId: "b", sizeValue: 100, priceUSD: 6 }),
+          ],
+        }),
+        ingredient({
+          id: "oil",
+          name: "Oil",
+          shelfLifeMonths: null,
+          purchaseOptions: [option({ id: "oil", supplierId: "b", sizeValue: 100, priceUSD: 28 })],
+        }),
+      ]),
+      suppliers: [supplier("a", null, null, { userShippingEstimateUSD: 4 }), supplier("b", 10, 30)],
+      plans: [batch(100)],
+    });
+    const moved = estimated.suggestions.find((item) => item.kind === "move" && item.ingredientId === "wax");
+    expect(moved?.extraCost).toBeCloseTo(1, 4);
+    expect(moved?.shippingSaved).toBeCloseTo(14, 4);
+  });
+});
+
+function supplier(id: string, flat: number | null, threshold: number | null, extra: Partial<Supplier> = {}): Supplier {
+  return {
+    id,
+    name: extra.name ?? id.toUpperCase(),
+    flatShippingUSD: flat,
+    freeShippingThresholdUSD: threshold,
+    handlingFeeUSD: 0,
+    userShippingEstimateUSD: null,
+    notes: "",
+    sourceUrl: "",
+    ...extra,
+  };
 }
 
 function batch(weightG: number) {

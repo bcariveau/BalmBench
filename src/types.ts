@@ -43,13 +43,18 @@ export interface BulkPrice {
   entryUnit: MeasureUnit;
 }
 
-/** A vendor the bench can order raw materials from. Shipping is a flat fee unless the subtotal reaches the free-shipping threshold. */
+/** A vendor the bench can order raw materials from. */
 export interface Supplier {
   id: string;
   name: string;
-  flatShippingUSD: number;
-  /** Null when the supplier never waives shipping. */
+  /** Null when no flat rate is published. A number, including 0, is a known rate. */
+  flatShippingUSD: number | null;
+  /** Null when the supplier never publishes a free-shipping threshold. */
   freeShippingThresholdUSD: number | null;
+  /** Charged on every order to this supplier, on top of shipping. */
+  handlingFeeUSD: number;
+  /** Fills in a null flat rate. Null when the user has not estimated shipping. */
+  userShippingEstimateUSD: number | null;
   notes: string;
   sourceUrl: string;
 }

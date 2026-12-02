@@ -18,7 +18,7 @@ import type {
 } from "../types";
 import { displayToGrams, densityGPerMl, inferEntry } from "./units";
 import { SCHEMA_VERSION, createSeedState, defaultSettings } from "./seed";
-import { blankSupplier, supplierIdFromName, UNKNOWN_SUPPLIER_ID, unknownSupplier } from "./suppliers";
+import { blankSupplier, handlingFeeFrom, supplierIdFromName, UNKNOWN_SUPPLIER_ID, unknownSupplier } from "./suppliers";
 
 interface LooseQuote {
   id?: string;
@@ -157,12 +157,17 @@ function readSuppliers(raw: unknown): Supplier[] {
   const suppliers: Supplier[] = [];
   for (const item of raw) {
     if (!isRecord(item) || !str(item.id)) continue;
+    const id = str(item.id);
+    const name = str(item.name, "Supplier");
     const threshold = item.freeShippingThresholdUSD;
     suppliers.push({
-      id: str(item.id),
-      name: str(item.name, "Supplier"),
-      flatShippingUSD: num(item.flatShippingUSD),
+      id,
+      name,
+      flatShippingUSD: "flatShippingUSD" in item ? (item.flatShippingUSD == null || item.flatShippingUSD === "" ? null : num(item.flatShippingUSD)) : 0,
       freeShippingThresholdUSD: threshold == null || threshold === "" ? null : num(threshold),
+      handlingFeeUSD: handlingFeeFrom("handlingFeeUSD" in item ? item.handlingFeeUSD : undefined, id, name),
+      userShippingEstimateUSD:
+        item.userShippingEstimateUSD == null || item.userShippingEstimateUSD === "" ? null : num(item.userShippingEstimateUSD),
       notes: str(item.notes),
       sourceUrl: str(item.sourceUrl),
     });

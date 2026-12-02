@@ -1,12 +1,13 @@
 import type { AppState } from "../types";
 import { migrateState } from "./migrate";
-import { createSeedState, STORAGE_KEY } from "./seed";
+import { catalogIsEmpty, createSeedState, mergeBundledCatalog, STORAGE_KEY } from "./seed";
 
 export function loadState(storage: Pick<Storage, "getItem"> = localStorage): AppState {
   try {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return createSeedState();
-    return migrateState(JSON.parse(raw));
+    const state = migrateState(JSON.parse(raw));
+    return catalogIsEmpty(state) ? mergeBundledCatalog(state) : state;
   } catch {
     return createSeedState();
   }

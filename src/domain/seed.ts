@@ -14,7 +14,9 @@ import type {
   PurchaseOption,
   Supplier,
 } from "../types";
+import packSizes from "../data/pack-sizes.json";
 import { stamp } from "./format";
+import { applySourcingImport, parseSourcingFile } from "./sourcingImport";
 import { blankSupplier, supplierIdFromName, UNKNOWN_SUPPLIER_ID, unknownSupplier } from "./suppliers";
 import { inferEntry } from "./units";
 
@@ -256,7 +258,7 @@ export function defaultSettings(now = stamp()): AppState["settings"] {
 export function createSeedState(now = stamp()): AppState {
   const suppliers = new Map<string, Supplier>();
   const ingredients = seed.ingredients.map((item) => mapIngredient(item, suppliers));
-  return {
+  const base: AppState = {
     schemaVersion: SCHEMA_VERSION,
     suppliers: [...suppliers.values()].sort((a, b) => a.name.localeCompare(b.name)),
     ingredients,
@@ -268,6 +270,18 @@ export function createSeedState(now = stamp()): AppState {
     caveats: [...seed.caveats],
     settings: defaultSettings(now),
   };
+  return mergeBundledCatalog(base);
+}
+
+/** First run and an empty supplier catalog both start from the bundled pack file. */
+export function mergeBundledCatalog(state: AppState): AppState {
+  const parsed = parseSourcingFile(packSizes);
+  if (!parsed.ok) return state;
+  return applySourcingImport(state, parsed.file).state;
+}
+
+export function catalogIsEmpty(state: AppState): boolean {
+  return state.suppliers.length === 0 && state.ingredients.every((item) => item.purchaseOptions.length === 0);
 }
 
 export function blankVersion(partial?: Partial<FormulaVersion>): FormulaVersion {

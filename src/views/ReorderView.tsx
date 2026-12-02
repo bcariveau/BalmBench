@@ -187,10 +187,17 @@ export function ReorderView() {
               <div className="card kpi">
                 <span className="muted">Grand total</span>
                 <b data-testid="grand-total">{money(result.grandTotal)}</b>
+                {result.shippingUnknown ? <span className="muted">excl. unknown shipping</span> : null}
               </div>
               <div className="card kpi">
                 <span className="muted">Shipping</span>
-                <b>{money(result.shippingTotal)}</b>
+                <b>
+                  {result.shippingUnknown
+                    ? result.shippingTotal > 0
+                      ? `${money(result.shippingTotal)} + unknown`
+                      : "Unknown"
+                    : money(result.shippingTotal)}
+                </b>
               </div>
               <div className="card kpi">
                 <span className="muted">Vs smallest packs</span>
@@ -240,7 +247,9 @@ export function ReorderView() {
                   })}
                 </div>
                 <p className="muted">
-                  Subtotal {money(order.subtotal)} · Shipping {money(order.shipping)} · Total {money(order.total)}
+                  Subtotal {money(order.subtotal)} · {shippingText(order)}
+                  {order.handling > 0 ? ` · Handling ${money(order.handling)}` : ""} · Total {money(order.total)}
+                  {order.shippingUnknown ? " excl. unknown shipping" : ""}
                 </p>
                 {[...new Set(order.lines.map((line) => line.ingredientId))].flatMap((ingredientId) => {
                   const material = result.materials.find((item) => item.ingredientId === ingredientId);
@@ -282,6 +291,12 @@ function rowFromFormula(formula: Formula, weightUnit: "g" | "oz", fallbackContai
     count: 1,
     overagePct: preferred?.overagePct ?? 0,
   };
+}
+
+function shippingText(order: { shipping: number | null; shippingEstimated: boolean; shippingUnknown: boolean }): string {
+  if (order.shippingUnknown) return "Shipping: unknown, add estimate";
+  if (order.shippingEstimated) return `Shipping est. ${money(order.shipping ?? 0)}`;
+  return `Shipping ${money(order.shipping ?? 0)}`;
 }
 
 function updateRow(setRows: (fn: (rows: PlanRow[]) => PlanRow[]) => void, key: string, patch: Partial<PlanRow>) {

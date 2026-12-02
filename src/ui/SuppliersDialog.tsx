@@ -5,6 +5,12 @@ import { useStore } from "../state/Store";
 import type { Supplier } from "../types";
 import { Modal } from "./bits";
 
+function shippingSummary(supplier: Supplier): string {
+  const flat = supplier.flatShippingUSD == null ? "shipping unknown" : `$${supplier.flatShippingUSD.toFixed(2)} ship`;
+  const estimate = supplier.userShippingEstimateUSD == null ? "" : ` · est. $${supplier.userShippingEstimateUSD.toFixed(2)}`;
+  return flat + estimate;
+}
+
 export function SuppliersDialog({ onClose }: { onClose: () => void }) {
   const { state, mutate } = useStore();
   const [draft, setDraft] = useState<Supplier | null>(null);
@@ -25,7 +31,9 @@ export function SuppliersDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Suppliers" onClose={onClose} testId="suppliers-dialog">
       <div className="stack">
-        <p className="muted">Flat shipping is added to an order unless the merchandise reaches the free-shipping threshold.</p>
+        <p className="muted">
+          Flat shipping is added unless the order reaches the free-shipping threshold. Leave the flat rate blank when it is unknown, and enter your own estimate if you want the planner to use a number. Handling is charged on every order.
+        </p>
         <button
           className="btn primary"
           type="button"
@@ -38,10 +46,11 @@ export function SuppliersDialog({ onClose }: { onClose: () => void }) {
             <article key={supplier.id} className="quote">
               <div className="split">
                 <strong>{supplier.name || "Untitled supplier"}</strong>
-                <span className="muted">${supplier.flatShippingUSD.toFixed(2)} ship</span>
+                <span className="muted">{shippingSummary(supplier)}</span>
               </div>
               <p className="muted">
-                {supplier.freeShippingThresholdUSD == null ? "No free shipping" : `Free shipping at $${supplier.freeShippingThresholdUSD.toFixed(2)}`}
+                {supplier.freeShippingThresholdUSD == null ? "No free-shipping threshold" : `Free shipping at $${supplier.freeShippingThresholdUSD.toFixed(2)}`}
+                {supplier.handlingFeeUSD > 0 ? ` · $${supplier.handlingFeeUSD.toFixed(2)} handling` : ""}
                 {supplier.notes ? ` · ${supplier.notes}` : ""}
               </p>
               <div className="cluster">
@@ -102,8 +111,9 @@ function SupplierForm({
           type="number"
           min={0}
           step="0.01"
-          value={supplier.flatShippingUSD}
-          onChange={(event) => onChange({ ...supplier, flatShippingUSD: Number(event.target.value) || 0 })}
+          placeholder="Unknown"
+          value={supplier.flatShippingUSD ?? ""}
+          onChange={(event) => onChange({ ...supplier, flatShippingUSD: event.target.value === "" ? null : Number(event.target.value) || 0 })}
         />
       </label>
       <label className="field">
@@ -118,6 +128,32 @@ function SupplierForm({
             onChange({
               ...supplier,
               freeShippingThresholdUSD: event.target.value === "" ? null : Number(event.target.value) || 0,
+            })
+          }
+        />
+      </label>
+      <label className="field">
+        <span>Handling fee (USD)</span>
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          value={supplier.handlingFeeUSD}
+          onChange={(event) => onChange({ ...supplier, handlingFeeUSD: Number(event.target.value) || 0 })}
+        />
+      </label>
+      <label className="field">
+        <span>Your shipping estimate (USD)</span>
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          placeholder="Only if the flat rate is unknown"
+          value={supplier.userShippingEstimateUSD ?? ""}
+          onChange={(event) =>
+            onChange({
+              ...supplier,
+              userShippingEstimateUSD: event.target.value === "" ? null : Number(event.target.value) || 0,
             })
           }
         />

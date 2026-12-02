@@ -3,7 +3,7 @@ import { ingredientOnHand, minStockGrams, optionGrams, packPhrase } from "./cata
 import { round } from "./format";
 import { latestVersion } from "./versions";
 import { scaleFormula } from "./scale";
-import { shippingCharge } from "./suppliers";
+import { quoteShipping, type ShippingQuote } from "./suppliers";
 import { densityGPerMl } from "./units";
 
 export interface PlannedBatch {
@@ -124,12 +124,13 @@ export function choosePacks(offers: PackOffer[], requiredG: number, consumableG:
   }));
   const space = pool.reduce((count, item) => count * (item.maxQty + 1), 1);
   if (space > 20000) {
-    const ranked = [...pool].sort((a, b) => a.offer.priceUSD / a.offer.grams - b.offer.priceUSD / b.offer.grams);
-    const keep = new Set(ranked.slice(0, 4).map((item) => item.offer.id));
-    for (const item of pool) {
-      if (item.offer.grams + 1e-9 >= requiredG) keep.add(item.offer.id);
-    }
-    pool = pool.filter((item) => keep.has(item.offer.id));
+    const solo = (item: (typeof pool)[number]) => {
+      const qty = Math.max(1, Math.ceil((requiredG - 1e-9) / item.offer.grams));
+      const purchased = qty * item.offer.grams;
+      const usable = usableOf(purchased, consumableG);
+      return usable > 0 ? (qty * item.offer.priceUSD) / usable : Number.POSITIVE_INFINITY;
+    };
+    pool = [...pool].sort((a, b) => solo(a) - solo(b)).slice(0, 4);
   }
 
   let best: PackSolution | null = null;
@@ -189,14 +190,12 @@ export function packWarnings(offers: PackOffer[], chosen: PackSolution, consumab
   }
   const chosenIds = new Set(chosen.lines.map((line) => line.optionId));
   const largestChosen = chosen.lines.reduce((max, line) => Math.max(max, line.gramsEach), 0);
-  const seen = new Set<string>();
+  let larger: PackOffer | null = null;
   for (const offer of offers) {
     if (chosenIds.has(offer.id) || offer.grams <= largestChosen + 0.05 || offer.grams <= consumableG + 0.05) continue;
-    const label = packPhrase(offer.sizeValue, offer.sizeUnit);
-    if (seen.has(label)) continue;
-    seen.add(label);
-    warnings.push(`A larger ${label} pack would expire before it is used up.`);
+    if (!larger || offer.priceUSD / offer.grams < larger.priceUSD / larger.grams) larger = offer;
   }
+  if (larger) warnings.push(`A larger ${packPhrase(larger.sizeValue, larger.sizeUnit)} pack would expire before it is used up.`);
   return warnings;
 }
 
@@ -248,7 +247,11 @@ export interface SupplierOrder {
   supplierName: string;
   lines: OrderLine[];
   subtotal: number;
-  shipping: number;
+  /** Null when shipping is unknown and no estimate is stored. */
+  shipping: number | null;
+  shippingEstimated: boolean;
+  shippingUnknown: boolean;
+  handling: number;
   total: number;
 }
 
@@ -283,6 +286,8 @@ export interface ReorderPlan {
   orders: SupplierOrder[];
   grandTotal: number;
   shippingTotal: number;
+  /** True when at least one supplier's shipping was left out of the totals. */
+  shippingUnknown: boolean;
   baselineTotal: number;
   savings: number;
   suggestions: ConsolidationSuggestion[];
@@ -295,6 +300,8 @@ function supplierById(suppliers: Supplier[], id: string): Supplier {
       name: id || "Supplier",
       flatShippingUSD: 0,
       freeShippingThresholdUSD: null,
+      handlingFeeUSD: 0,
+      userShippingEstimateUSD: null,
       notes: "",
       sourceUrl: "",
     }
@@ -327,25 +334,42 @@ export function groupSupplierOrders(lines: OrderLine[], suppliers: Supplier[]): 
   for (const [supplierId, group] of grouped) {
     const supplier = supplierById(suppliers, supplierId);
     const subtotal = group.reduce((sum, line) => sum + line.lineTotal, 0);
-    const shipping = subtotal > 0 ? shippingCharge(subtotal, supplier) : 0;
+    const quote = subtotal > 0 ? quoteShipping(subtotal, supplier) : { amount: 0, estimated: false, unknown: false, handlingUSD: 0 };
+    const shipping = quote.unknown ? null : quote.amount;
     orders.push({
       supplierId,
       supplierName: supplier.name,
       lines: group,
       subtotal,
       shipping,
-      total: subtotal + shipping,
+      shippingEstimated: quote.estimated,
+      shippingUnknown: quote.unknown,
+      handling: quote.handlingUSD,
+      total: subtotal + quote.handlingUSD + (shipping ?? 0),
     });
   }
   orders.sort((a, b) => a.supplierName.localeCompare(b.supplierName) || a.supplierId.localeCompare(b.supplierId));
   return orders;
 }
 
-function orderTotals(orders: SupplierOrder[]): { grand: number; shipping: number } {
+function orderTotals(orders: SupplierOrder[]): { grand: number; shipping: number; shippingUnknown: boolean } {
   return {
     grand: orders.reduce((sum, order) => sum + order.total, 0),
-    shipping: orders.reduce((sum, order) => sum + order.shipping, 0),
+    shipping: orders.reduce((sum, order) => sum + (order.shipping ?? 0), 0),
+    shippingUnknown: orders.some((order) => order.shippingUnknown),
   };
+}
+
+/** Dollar change in shipping plus handling. Null when either side is unknown, so unknown is never treated as $0. */
+function feeDelta(beforeSubtotal: number, afterSubtotal: number, supplier: Supplier): number | null {
+  const before = beforeSubtotal > 0.0001 ? quoteShipping(beforeSubtotal, supplier) : zeroQuote();
+  const after = afterSubtotal > 0.0001 ? quoteShipping(afterSubtotal, supplier) : zeroQuote();
+  if (before.unknown || after.unknown) return null;
+  return (before.amount ?? 0) + before.handlingUSD - ((after.amount ?? 0) + after.handlingUSD);
+}
+
+function zeroQuote(): ShippingQuote {
+  return { amount: 0, estimated: false, unknown: false, handlingUSD: 0 };
 }
 
 function smallestCover(offers: PackOffer[], requiredG: number): PackSolution | null {
@@ -397,23 +421,24 @@ export function suggestConsolidation(input: {
 
   for (const order of input.orders) {
     const supplier = supplierById(input.suppliers, order.supplierId);
-    if (!(order.shipping > 0) || supplier.freeShippingThresholdUSD == null) continue;
+    if (order.shippingUnknown || order.shipping == null || !(order.shipping > 0) || supplier.freeShippingThresholdUSD == null) continue;
     const gap = supplier.freeShippingThresholdUSD - order.subtotal;
     if (!(gap > 0.009)) continue;
+    const shippingSaved = order.shipping;
     let best: ConsolidationSuggestion | null = null;
     for (const line of order.lines) {
       if (!(line.priceEach > 0)) continue;
       const extraQty = Math.max(1, Math.ceil((gap - 1e-9) / line.priceEach));
       const extraCost = extraQty * line.priceEach;
-      if (extraCost + 1e-6 >= order.shipping) continue;
-      const netSavings = order.shipping - extraCost;
+      if (extraCost + 1e-6 >= shippingSaved) continue;
+      const netSavings = shippingSaved - extraCost;
       const candidate: ConsolidationSuggestion = {
         kind: "bump",
         ingredientId: line.ingredientId,
         extraCost,
-        shippingSaved: order.shipping,
+        shippingSaved,
         netSavings,
-        message: `Add ${extraQty} more ${packPhrase(line.sizeValue, line.sizeUnit)} of ${line.ingredientName} from ${order.supplierName} (${formatDollars(extraCost)}) to reach free shipping and save ${formatDollars(order.shipping)}.`,
+        message: `Add ${extraQty} more ${packPhrase(line.sizeValue, line.sizeUnit)} of ${line.ingredientName} from ${order.supplierName} (${formatDollars(extraCost)}) to reach free shipping and save ${formatDollars(shippingSaved)}.`,
       };
       if (!best || candidate.netSavings > best.netSavings) best = candidate;
     }
@@ -428,14 +453,14 @@ export function suggestConsolidation(input: {
         const price = qty * offer.priceUSD;
         const extraCost = price - spentHere;
         if (extraCost + 1e-9 < gap) continue;
-        if (extraCost + 1e-6 >= order.shipping) continue;
+        if (extraCost + 1e-6 >= shippingSaved) continue;
         const candidate: ConsolidationSuggestion = {
           kind: "bump",
           ingredientId,
           extraCost,
-          shippingSaved: order.shipping,
-          netSavings: order.shipping - extraCost,
-          message: `Bump ${material.ingredientName} to ${packPhrase(offer.sizeValue, offer.sizeUnit)} × ${qty} at ${order.supplierName} (${formatDollars(extraCost)} more) to reach free shipping and save ${formatDollars(order.shipping)}.`,
+          shippingSaved,
+          netSavings: shippingSaved - extraCost,
+          message: `Bump ${material.ingredientName} to ${packPhrase(offer.sizeValue, offer.sizeUnit)} × ${qty} at ${order.supplierName} (${formatDollars(extraCost)} more) to reach free shipping and save ${formatDollars(shippingSaved)}.`,
         };
         if (!best || candidate.netSavings > best.netSavings) best = candidate;
       }
@@ -459,22 +484,27 @@ export function suggestConsolidation(input: {
       if (!alt || !alt.lines.length) continue;
       const extraCost = alt.priceUSD - material.chosen.priceUSD;
       let shippingSaved = 0;
+      let shippingKnown = true;
       for (const [homeId, spent] of homes) {
         if (homeId === supplierId) continue;
         const home = orderOf(homeId);
         if (!home) continue;
         const supplier = supplierById(input.suppliers, homeId);
-        const nextSubtotal = home.subtotal - spent;
-        const nextShipping = nextSubtotal > 0.0001 ? shippingCharge(nextSubtotal, supplier) : 0;
-        shippingSaved += home.shipping - nextShipping;
+        const delta = feeDelta(home.subtotal, home.subtotal - spent, supplier);
+        if (delta == null) {
+          shippingKnown = false;
+          break;
+        }
+        shippingSaved += delta;
       }
       const destination = orderOf(supplierId);
-      if (!destination) continue;
+      if (!destination || !shippingKnown) continue;
       const destinationSupplier = supplierById(input.suppliers, supplierId);
       const alreadyThere = homes.get(supplierId) ?? 0;
       const nextSubtotal = destination.subtotal - alreadyThere + alt.priceUSD;
-      const nextShipping = shippingCharge(nextSubtotal, destinationSupplier);
-      shippingSaved += destination.shipping - nextShipping;
+      const destinationDelta = feeDelta(destination.subtotal, nextSubtotal, destinationSupplier);
+      if (destinationDelta == null) continue;
+      shippingSaved += destinationDelta;
       const netSavings = shippingSaved - extraCost;
       if (netSavings <= 0.009 || shippingSaved <= 0) continue;
       suggestions.push({
@@ -572,6 +602,7 @@ export function planReorder(input: {
     orders,
     grandTotal: totals.grand,
     shippingTotal: totals.shipping,
+    shippingUnknown: totals.shippingUnknown,
     baselineTotal: baselineTotals.grand,
     savings: baselineTotals.grand - totals.grand,
     suggestions,

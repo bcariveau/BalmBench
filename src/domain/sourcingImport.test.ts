@@ -1,13 +1,18 @@
-import { createSeedState } from "./seed";
+import packSizes from "../data/pack-sizes.json";
+import type { AppState } from "../types";
+import { createSeedState, defaultSettings } from "./seed";
 import { applySourcingImport, parseSourcingFile, type SourcingFile } from "./sourcingImport";
 
 const sampleSourcingFixture: SourcingFile = {
+  gaps: [],
   suppliers: [
     {
       id: "bramble",
       name: "Bramble Berry",
       flatShippingUSD: 8.5,
       freeShippingThresholdUSD: 50,
+      handlingFeeUSD: 0,
+      userShippingEstimateUSD: null,
       notes: "Retail",
       sourceUrl: "https://www.brambleberry.com",
     },
@@ -16,6 +21,8 @@ const sampleSourcingFixture: SourcingFile = {
       name: "Wholesale Supplies Plus",
       flatShippingUSD: 9,
       freeShippingThresholdUSD: null,
+      handlingFeeUSD: 0,
+      userShippingEstimateUSD: null,
       notes: "",
       sourceUrl: "https://www.wholesalesuppliesplus.com",
     },
@@ -130,5 +137,42 @@ describe("sourcing import", () => {
     expect(preview.materialsCreated).toBe(0);
     expect(next.ingredients.find((item) => item.id === "castor-oil")?.purchaseOptions[0].priceUSD).toBe(9);
     expect(next.ingredients.find((item) => item.id === "castor-oil")?.inciName).not.toBe("Something Else");
+  });
+
+  it("imports the bundled pack catalog as 5 suppliers, 23 materials, and 249 packs", () => {
+    const parsed = parseSourcingFile(packSizes);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const bench: AppState = {
+      schemaVersion: 3,
+      suppliers: [],
+      ingredients: [],
+      containers: [],
+      formulas: [],
+      ingredientLots: [],
+      containerLots: [],
+      batches: [],
+      caveats: [],
+      settings: defaultSettings("2026-12-02T00:00:00.000Z"),
+    };
+    const { state, preview } = applySourcingImport(bench, parsed.file);
+    expect(state.suppliers).toHaveLength(5);
+    expect(state.ingredients).toHaveLength(23);
+    expect(preview.materialsCreated).toBe(23);
+    expect(state.ingredients.reduce((sum, item) => sum + item.purchaseOptions.length, 0)).toBe(249);
+    expect(preview.gaps.length).toBeGreaterThan(0);
+    const wsp = state.suppliers.find((item) => item.id === "wholesale-supplies-plus");
+    expect(wsp?.flatShippingUSD).toBe(8.95);
+    expect(wsp?.freeShippingThresholdUSD).toBe(25);
+    expect(wsp?.handlingFeeUSD).toBe(5.95);
+    expect(state.suppliers.find((item) => item.id === "bramble-berry")?.flatShippingUSD).toBeNull();
+    expect(state.suppliers.find((item) => item.id === "bulk-apothecary")?.flatShippingUSD).toBeNull();
+    expect(state.suppliers.find((item) => item.id === "mountain-rose-herbs")?.freeShippingThresholdUSD).toBeNull();
+    const sks = state.suppliers.find((item) => item.id === "sks-bottle");
+    expect(sks?.flatShippingUSD).toBeNull();
+    expect(sks?.freeShippingThresholdUSD).toBe(275);
+    const seeded = createSeedState("2026-12-02T00:00:00.000Z");
+    expect(seeded.ingredients.find((item) => item.id === "beeswax-yellow")?.purchaseOptions.length).toBeGreaterThan(1);
+    expect(seeded.suppliers.some((item) => item.id === "sks-bottle")).toBe(true);
   });
 });

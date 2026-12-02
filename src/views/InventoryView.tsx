@@ -18,7 +18,7 @@ import { UNKNOWN_SUPPLIER_ID, unknownSupplier } from "../domain/suppliers";
 import { defaultEntryUnit, densityGPerMl, displayToGrams, formatMass, formatQuantity, gramsToDisplay, isLiquidCategory, unitLabel, unitsFor } from "../domain/units";
 import { useStore } from "../state/Store";
 import { LabelDialog } from "../ui/LabelDialog";
-import { SourcingImportButton } from "../ui/SourcingImport";
+import { LoadBundledCatalogButton, SourcingImportButton } from "../ui/SourcingImport";
 import { SuppliersDialog } from "../ui/SuppliersDialog";
 import type { InventorySegment } from "../ui/router";
 import { navigate } from "../ui/router";
@@ -592,6 +592,7 @@ function Catalog() {
           Suppliers
         </button>
         <SourcingImportButton />
+        <LoadBundledCatalogButton />
       </div>
       <div className="inv-list">
         {ingredients.map((item) => {
