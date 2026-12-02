@@ -3,6 +3,7 @@
   --bg: #f3eee4;
   --bg-2: #e7dfd0;
   --surface: rgba(255, 250, 243, 0.92);
+  --surface-solid: #fffaf3;
   --ink: #2c241c;
   --muted: #6f6256;
   --line: #e3d5c3;
@@ -29,6 +30,7 @@
   --bg: #14110e;
   --bg-2: #221c17;
   --surface: rgba(32, 27, 22, 0.94);
+  --surface-solid: #201b16;
   --ink: #f4ecdf;
   --muted: #c3b4a3;
   --line: #3c332b;
@@ -361,7 +363,8 @@ input:focus, select:focus, textarea:focus { outline: 3px solid color-mix(in srgb
   width: min(640px, 100%);
   max-height: min(92vh, 900px);
   overflow: auto;
-  background: var(--surface);
+  /* Solid, so the page behind a dialog never shows through. */
+  background: var(--surface-solid);
   color: var(--ink);
   border-radius: 20px;
   border: 1px solid var(--line);
@@ -490,56 +493,6 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
   .compare-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.label-hero {
-  width: 100%;
-  max-width: 420px;
-  margin-inline: auto;
-}
-.label-hero .product-label {
-  height: auto;
-  overflow: visible;
-  container-type: normal;
-  padding: 14px 14px 16px;
-  gap: 6px;
-  border: 1px solid #c6ae86;
-  border-radius: 16px;
-}
-.label-hero .logo-lockup { width: 100%; height: 64px; object-position: left center; }
-.label-hero .logo-badge { width: min(100%, 220px); height: auto; }
-.label-hero h2 { font-size: 1.35rem; }
-.label-hero .label-net,
-.label-hero .label-meta,
-.label-hero .label-maker,
-.label-hero .label-inci,
-.label-hero .label-use { font-size: 0.92rem; line-height: 1.35; }
-.product-label {
-  container-type: size;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 0.35cqi;
-  width: 100%;
-  height: 100%;
-  padding: 3.2cqi 4cqi;
-  overflow: hidden;
-  background: #fffdf8;
-  color: #3e5646;
-  font-family: "Liberation Serif", Georgia, Palatino, "Palatino Linotype", serif;
-  line-height: 1.12;
-  text-align: left;
-}
-.product-label.round { border-radius: 50%; text-align: center; padding: 12%; }
-.product-label .logo-lockup { width: 100%; height: 14cqi; object-fit: contain; object-position: left center; flex: 0 0 auto; }
-.product-label.round .logo-lockup { height: 16cqi; object-position: center; }
-.product-label .logo-badge { width: 42cqi; height: 42cqi; object-fit: contain; align-self: center; flex: 0 0 auto; }
-.product-label h2 { margin: 0; font-size: 5.4cqi; line-height: 1.05; }
-.product-label.round h2, .product-label.with-badge h2 { font-size: 5.6cqi; }
-.label-copy { min-width: 0; display: grid; gap: 0.25cqi; }
-.product-label.round .label-copy { justify-items: center; }
-.label-net, .label-meta, .label-maker { margin: 0; font-size: 2.7cqi; }
-.label-inci, .label-use { margin: 0; font-size: 2.45cqi; }
-.label-inci span, .label-maker { font-weight: 700; }
 .sheet-frame { position: relative; overflow: hidden; margin-top: 8px; width: 100%; max-width: 100%; }
 .label-sheet {
   position: relative;
@@ -550,6 +503,52 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
 }
 .print-root { display: none; }
 .label-slot { position: absolute; overflow: hidden; outline: 1px dashed #c6ae86; }
+.label-slot.round { border-radius: 50%; }
+.slot-skip, .slot-number {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 10pt/1 var(--sans);
+  color: #a59379;
+}
+.slot-number { font-size: 14pt; color: #000; }
+.label-sheet.alignment .label-slot { outline: none; border: 0.75pt solid #000; background: white; }
+.label-sheet.alignment .label-slot.round { border-radius: 50%; }
+
+/* A label is laid out in real print units: points and inches times --k, the size the fitter chose. */
+.product-label {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: calc(1.6pt * var(--k));
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #fffdf8;
+  color: #3e5646;
+  font-family: "Liberation Serif", Georgia, Palatino, "Palatino Linotype", serif;
+  line-height: 1.15;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.product-label.round { border-radius: 50%; text-align: center; align-items: center; }
+.product-label p, .product-label h2 { margin: 0; }
+.product-label .label-logo { height: calc(var(--logo-in) * var(--k) * 1in); width: auto; max-width: 100%; object-fit: contain; align-self: flex-start; flex: 0 0 auto; }
+.product-label.round .label-logo, .product-label.with-badge .label-logo { align-self: center; }
+.product-label .label-name { font-size: calc(var(--name-pt) * var(--k) * 1pt); line-height: 1.05; font-weight: 700; }
+.product-label .label-name.small { font-size: calc(var(--net-pt) * var(--k) * 1pt); }
+.product-label .label-net { font-size: calc(var(--net-pt) * var(--k) * 1pt); }
+.product-label .label-meta { font-size: calc(var(--meta-pt) * var(--k) * 1pt); }
+.product-label .label-use { font-size: calc(var(--use-pt) * var(--k) * 1pt); }
+.product-label .label-inci { font-size: calc(var(--inci-pt) * var(--k) * 1pt); }
+.product-label .label-maker { font-size: calc(var(--maker-pt) * var(--k) * 1pt); font-weight: 700; }
+.label-measure { position: fixed; left: -10000px; top: 0; visibility: hidden; pointer-events: none; }
+.label-measure > div { position: relative; }
+.label-preview-frame { width: 100%; max-width: 460px; margin-inline: auto; }
+.label-slot.preview { outline: 1px solid #c6ae86; }
 .modal.label-modal {
   display: flex;
   flex-direction: column;
@@ -566,30 +565,9 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
   gap: 8px;
   margin: -16px -16px 12px;
   padding: 12px 16px;
-  background: var(--surface);
+  background: var(--surface-solid);
   border-bottom: 1px solid var(--line);
 }
-.product-label.tube-wrap {
-  container-type: normal;
-  justify-content: flex-start;
-  gap: 1px;
-  padding: 0.05in 0.07in 0.04in;
-  overflow: hidden;
-}
-.product-label.tube-wrap .logo-lockup {
-  width: auto;
-  height: 0.26in;
-  max-width: 92%;
-  object-fit: contain;
-  object-position: left center;
-}
-.product-label.tube-wrap h2 { font-size: 8pt; line-height: 1.05; }
-.product-label.tube-wrap .label-net,
-.product-label.tube-wrap .label-meta,
-.product-label.tube-wrap .label-maker { font-size: 6.5pt; line-height: 1.15; margin: 0; }
-.product-label.tube-wrap .label-inci { font-size: 5.5pt; line-height: 1.15; margin: 0; }
-.tube-hero { width: fit-content; margin-inline: auto; zoom: 1.45; }
-.tube-hero .product-label.tube-wrap { width: 100%; height: 100%; }
 .make-bar {
   position: sticky;
   bottom: calc(var(--nav) + 8px);
@@ -650,3 +628,7 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
   * { scroll-behavior: auto !important; transition: none !important; }
 }
 .pack-qty input { width: 4.5rem; padding: 6px 8px; }
+/* On a phone the pinned controls would cover half the screen; let them scroll with the rest. */
+@media (max-width: 720px) {
+  .label-pin { position: static; }
+}
