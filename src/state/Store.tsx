@@ -12,8 +12,7 @@ import {
   type DataSummary,
   type SyncBundle,
 } from "../domain/gist";
-import { saveState } from "../domain/storage";
-import { loadState } from "../domain/storage";
+import { loadStateWithRecovery, saveState } from "../domain/storage";
 import type { AppSettings, AppState } from "../types";
 
 type Action =
@@ -71,6 +70,9 @@ interface StoreValue {
   patchSettings: (settings: Partial<AppSettings>, bump?: boolean) => void;
   sync: SyncController;
   saveError: string | null;
+  /** Shown once when stored data could not be read and starter data was loaded instead. */
+  loadNotice: string | null;
+  dismissLoadNotice: () => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -147,6 +149,7 @@ function useCloudSync(
         localDirty: isLocalDirty(latest.settings),
         lastSyncedRevision: latest.settings.lastSyncedRevision,
         remoteRevision: remote.revision,
+        remoteEtag: remote.etag,
       });
       if (action === "conflict") {
         const parsed = validateBundle(JSON.parse(remote.content));
@@ -279,31 +282,54 @@ function useCloudSync(
     await enqueue(() => performRef.current("manual"));
   }, [enqueue]);
 
-  const keepLocal = useCallback(async () => {
-    const latest = stateRef.current;
-    const token = latest.settings.githubToken.trim();
-    const gistId = latest.settings.gistId;
-    if (!token || !gistId) return;
-    setStatus("syncing");
-    try {
-      const updated = await updateGistFile(token, gistId, JSON.stringify(buildBundle(latest), null, 2), fetch);
-      update({
-        type: "patch-settings",
-        settings: {
-          lastSyncedRevision: updated.revision,
-          lastSyncedAt: new Date().toISOString(),
-          syncedLocalRevision: latest.settings.localRevision,
-        },
-      });
-      conflictRef.current = null;
-      setConflict(null);
-      setStatus("synced");
-      setDetail("Kept this device and updated the Gist");
-    } catch (error) {
-      setStatus("error");
-      setDetail(error instanceof Error ? error.message : "Could not keep the local copy");
-    }
-  }, [stateRef, update]);
+  const keepLocal = useCallback(
+    () =>
+      enqueue(async () => {
+        const latest = stateRef.current;
+        const token = latest.settings.githubToken.trim();
+        const gistId = latest.settings.gistId;
+        const pending = conflictRef.current;
+        if (!token || !gistId) return;
+        setStatus("syncing");
+        try {
+          // Another device may have written since the conflict was shown. Never overwrite a version the owner has not seen.
+          const remote = await readGistFile(token, gistId, fetch);
+          if (pending && remote.revision !== pending.remoteRevision && remote.etag !== pending.remoteRevision) {
+            const parsed = validateBundle(JSON.parse(remote.content));
+            if (!parsed.ok) throw new Error(parsed.error);
+            const nextConflict = {
+              ...pending,
+              remoteUpdatedAt: remote.updatedAt,
+              remoteSummary: summarizeBundle(parsed.bundle),
+              remoteBundle: parsed.bundle,
+              remoteRevision: remote.revision,
+            };
+            conflictRef.current = nextConflict;
+            setConflict(nextConflict);
+            setStatus("conflict");
+            setDetail("The Gist changed again. Review the newer cloud copy before choosing.");
+            return;
+          }
+          const updated = await updateGistFile(token, gistId, JSON.stringify(buildBundle(latest), null, 2), fetch);
+          update({
+            type: "patch-settings",
+            settings: {
+              lastSyncedRevision: updated.revision,
+              lastSyncedAt: new Date().toISOString(),
+              syncedLocalRevision: latest.settings.localRevision,
+            },
+          });
+          conflictRef.current = null;
+          setConflict(null);
+          setStatus("synced");
+          setDetail("Kept this device and updated the Gist");
+        } catch (error) {
+          setStatus("error");
+          setDetail(error instanceof Error ? error.message : "Could not keep the local copy");
+        }
+      }),
+    [enqueue, stateRef, update],
+  );
 
   const keepCloud = useCallback(() => {
     const current = conflictRef.current;
@@ -326,7 +352,16 @@ function useCloudSync(
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(() => loadState());
+  const [initial] = useState(() => loadStateWithRecovery());
+  const [state, setState] = useState<AppState>(initial.state);
+  const initialRevision = useRef(initial.state.settings.localRevision);
+  const [loadNotice, setLoadNotice] = useState<string | null>(() =>
+    initial.recoveryKey == null
+      ? null
+      : initial.recoveryKey
+        ? `Saved data in this browser could not be read, so starter data is loaded. The original was kept under the storage key "${initial.recoveryKey}". Export it from the browser's dev tools, or restore a backup or your Gist.`
+        : "Saved data in this browser could not be read and there was no room to back it up. Nothing is saved until you change something here. Restore a backup or your Gist first if you can.",
+  );
   const stateRef = useRef(state);
   stateRef.current = state;
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -345,18 +380,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     stateRef.current = state;
+    // When the unreadable original could not be backed up, keep it until the owner actually edits.
+    if (initial.recoveryKey === "" && state.settings.localRevision === initialRevision.current) return;
     const saved = saveState(state);
     setSaveError(saved.ok ? null : saved.error);
     document.documentElement.dataset.theme = state.settings.theme;
-  }, [state]);
+  }, [state, initial.recoveryKey]);
 
+  const dismissLoadNotice = useCallback(() => setLoadNotice(null), []);
   const mutate = useCallback((fn: (current: AppState) => AppState) => update({ type: "mutate", fn }), [update]);
   const patchSettings = useCallback(
     (settings: Partial<AppSettings>, bump = false) => update({ type: "patch-settings", settings, bump }),
     [update],
   );
 
-  return <StoreContext.Provider value={{ state, update, mutate, patchSettings, sync, saveError }}>{children}</StoreContext.Provider>;
+  return <StoreContext.Provider value={{ state, update, mutate, patchSettings, sync, saveError, loadNotice, dismissLoadNotice }}>{children}</StoreContext.Provider>;
 }
 
 export function useStore(): StoreValue {

@@ -68,7 +68,8 @@ export function applyLotQty<T extends { id: string; qtyRemainingG?: number; qtyR
   deductions: LotDeduction[],
   field: "qtyRemainingG" | "qtyRemaining",
 ): T[] {
-  const taken = new Map(deductions.map((item) => [item.id, item.qty]));
+  const taken = new Map<string, number>();
+  for (const item of deductions) taken.set(item.id, (taken.get(item.id) ?? 0) + item.qty);
   return lots.map((lot) => {
     const deduct = taken.get(lot.id) ?? 0;
     if (!deduct) return lot;

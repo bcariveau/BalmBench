@@ -1,10 +1,16 @@
-const CACHE = "balmbench-shell-v2";
+// The build replaces these two markers (see precacheBuildAssets in vite.config.ts).
+const BUILD_ASSETS = /*__BUILD_ASSETS__*/ [];
+const BUILD_ID = /*__BUILD_ID__*/ "dev";
+const CACHE = `balmbench-shell-${BUILD_ID}`;
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon.svg", "./brand/hnf-emblem.svg", "./brand/hnf-badge.svg", "./brand/hnf-lockup.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then(async (cache) => {
+      // The app bundle is required for offline use: if it cannot be cached, fail the install and keep the old worker.
+      await cache.addAll(BUILD_ASSETS);
       await Promise.all(
-        ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon.svg", "./brand/hnf-emblem.svg", "./brand/hnf-badge.svg", "./brand/hnf-lockup.svg"].map(async (url) => {
+        SHELL.map(async (url) => {
           try {
             await cache.add(url);
           } catch {
@@ -12,16 +18,19 @@ self.addEventListener("install", (event) => {
           }
         }),
       );
+      await self.skipWaiting();
     }),
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
+  // Each build has its own cache, so old hashed bundles are dropped instead of piling up.
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))),
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("balmbench-") && key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
@@ -42,9 +51,12 @@ self.addEventListener("fetch", (event) => {
       .catch(async () => {
         const cached = await caches.match(request);
         if (cached) return cached;
-        const index = await caches.match("./index.html");
-        if (index) return index;
-        return new Response("BalmBench is offline and this page is not cached yet.", {
+        // Only a page navigation falls back to the app shell. A missing script must not be answered with HTML.
+        if (request.mode === "navigate") {
+          const index = (await caches.match("./index.html")) || (await caches.match("./"));
+          if (index) return index;
+        }
+        return new Response("BalmBench is offline and this file is not cached yet.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });

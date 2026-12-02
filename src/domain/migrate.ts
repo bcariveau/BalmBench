@@ -355,6 +355,17 @@ function migrateIngredientLot(raw: unknown): IngredientLot | null {
   };
 }
 
+/**
+ * The receive form once defaulted an unknown shelf life to "expires the day it was bought".
+ * Those lots would now be skipped as expired, so clear that date when the material has no shelf life.
+ */
+export function repairSameDayExpiry(ingredients: Ingredient[], lots: IngredientLot[]): IngredientLot[] {
+  const undated = new Set(ingredients.filter((item) => item.shelfLifeMonths == null).map((item) => item.id));
+  return lots.map((lot) =>
+    undated.has(lot.ingredientId) && lot.expirationDate && lot.expirationDate === lot.purchaseDate ? { ...lot, expirationDate: "" } : lot,
+  );
+}
+
 function migrateContainerLot(raw: unknown): ContainerLot | null {
   if (!isRecord(raw) || !str(raw.id)) return null;
   const qtyOriginal = num(raw.qtyOriginal, num(raw.qtyRemaining));
@@ -428,16 +439,20 @@ export function migrateBundle(raw: LooseBundle, now = new Date().toISOString()):
 } {
   const settings = migrateSettings(raw.preferences, str(raw.dataUpdatedAt, now));
   const suppliers = readSuppliers(raw.suppliers);
+  const ingredients = (raw.ingredients ?? []).map((item) => migrateIngredient(item, suppliers)).filter((item): item is Ingredient => Boolean(item));
   return {
     schemaVersion: SCHEMA_VERSION,
     app: "BalmBench",
     exportedAt: str(raw.exportedAt, now),
     dataUpdatedAt: settings.dataUpdatedAt,
     suppliers,
-    ingredients: (raw.ingredients ?? []).map((item) => migrateIngredient(item, suppliers)).filter((item): item is Ingredient => Boolean(item)),
+    ingredients,
     containers: (raw.containers ?? []).map(migrateContainer).filter((item): item is Container => Boolean(item)),
     formulas: (raw.formulas ?? []).map(migrateFormula).filter((item): item is Formula => Boolean(item)),
-    ingredientLots: (raw.ingredientLots ?? []).map(migrateIngredientLot).filter((item): item is IngredientLot => Boolean(item)),
+    ingredientLots: repairSameDayExpiry(
+      ingredients,
+      (raw.ingredientLots ?? []).map(migrateIngredientLot).filter((item): item is IngredientLot => Boolean(item)),
+    ),
     containerLots: (raw.containerLots ?? []).map(migrateContainerLot).filter((item): item is ContainerLot => Boolean(item)),
     batches: (raw.batches ?? []).filter(isRecord) as unknown as CompletedBatch[],
     caveats: (raw.caveats ?? []).filter((item): item is string => typeof item === "string"),
@@ -471,14 +486,15 @@ export function migrateState(input: unknown, now = new Date().toISOString()): Ap
   if (!Array.isArray(input.ingredients) || !isRecord(input.settings)) return createSeedState(now);
   const settings = migrateSettings(input.settings, now);
   const suppliers = readSuppliers(input.suppliers);
+  const ingredients = input.ingredients.map((item) => migrateIngredient(item, suppliers)).filter((item): item is Ingredient => Boolean(item));
   return {
     schemaVersion: SCHEMA_VERSION,
     suppliers,
-    ingredients: input.ingredients.map((item) => migrateIngredient(item, suppliers)).filter((item): item is Ingredient => Boolean(item)),
+    ingredients,
     containers: Array.isArray(input.containers) ? input.containers.map(migrateContainer).filter((item): item is Container => Boolean(item)) : [],
     formulas: Array.isArray(input.formulas) ? input.formulas.map(migrateFormula).filter((item): item is Formula => Boolean(item)) : [],
     ingredientLots: Array.isArray(input.ingredientLots)
-      ? input.ingredientLots.map(migrateIngredientLot).filter((item): item is IngredientLot => Boolean(item))
+      ? repairSameDayExpiry(ingredients, input.ingredientLots.map(migrateIngredientLot).filter((item): item is IngredientLot => Boolean(item)))
       : [],
     containerLots: Array.isArray(input.containerLots)
       ? input.containerLots.map(migrateContainerLot).filter((item): item is ContainerLot => Boolean(item))

@@ -43,6 +43,8 @@ export interface BatchPlan {
     pct: number;
     grams: number;
     availableG: number;
+    /** Stock past its expiry on the made date. It is never used, only reported. */
+    expiredG: number;
     shortG: number;
     deductions: { lotId: string; lotCode: string; supplier: string; grams: number; unitCostPerG: number; expirationDate: string }[];
   }[];
@@ -78,16 +80,24 @@ export function buildBatchPlan(input: BatchDraftInput): BatchPlan {
   const ingredientById = new Map(input.ingredients.map((item) => [item.id, item]));
   const container = input.containers.find((item) => item.id === input.containerId);
   const shortages: Shortage[] = [];
+  const madeDate = input.madeDate || todayISO();
+  // One pool of lot balances for the whole batch, so a formula that lists an ingredient twice
+  // cannot plan the same grams twice.
+  const pool = new Map(input.ingredientLots.map((lot) => [lot.id, lot.qtyRemainingG]));
   const lines = scaled.lines.map((line) => {
     const ingredient = ingredientById.get(line.ingredientId);
-    const lots = input.ingredientLots.filter((lot) => lot.ingredientId === line.ingredientId && lot.qtyRemainingG > 0);
+    const own = input.ingredientLots.filter((lot) => lot.ingredientId === line.ingredientId && (pool.get(lot.id) ?? 0) > 0);
+    const expiredLots = own.filter((lot) => isExpiredOn(lot.expirationDate, madeDate));
+    const lots = own.filter((lot) => !isExpiredOn(lot.expirationDate, madeDate));
     const result = fefoDeduct(
-      lots.map((lot) => ({ id: lot.id, qty: lot.qtyRemainingG, expirationDate: lot.expirationDate, purchaseDate: lot.purchaseDate })),
+      lots.map((lot) => ({ id: lot.id, qty: pool.get(lot.id) ?? 0, expirationDate: lot.expirationDate, purchaseDate: lot.purchaseDate })),
       line.grams,
       "weight",
     );
+    for (const deduction of result.deductions) pool.set(deduction.id, Math.max(0, (pool.get(deduction.id) ?? 0) - deduction.qty));
     const lotById = new Map(lots.map((lot) => [lot.id, lot]));
-    const available = lots.reduce((sum, lot) => sum + lot.qtyRemainingG, 0);
+    const available = lots.reduce((sum, lot) => sum + (pool.get(lot.id) ?? 0), 0) + result.deductions.reduce((sum, row) => sum + row.qty, 0);
+    const expiredG = expiredLots.reduce((sum, lot) => sum + (pool.get(lot.id) ?? 0), 0);
     const short = round(result.shortage, 3);
     if (short > 0.0005) {
       shortages.push({
@@ -106,6 +116,7 @@ export function buildBatchPlan(input: BatchDraftInput): BatchPlan {
       pct: line.pct,
       grams: line.grams,
       availableG: available,
+      expiredG,
       shortG: short,
       deductions: result.deductions.map((deduction) => {
         const lot = lotById.get(deduction.id);
@@ -184,6 +195,11 @@ export function buildBatchPlan(input: BatchDraftInput): BatchPlan {
     estimated,
     actual,
   };
+}
+
+/** A lot is expired on a date when its expiry is strictly before that date. No expiry means it never expires. */
+export function isExpiredOn(expirationDate: string | null | undefined, date: string): boolean {
+  return Boolean(expirationDate) && (expirationDate as string) < date;
 }
 
 export function lotCodePrefix(productType: FormulaVersion["productType"]): string {

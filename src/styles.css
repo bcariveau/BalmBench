@@ -418,6 +418,7 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
 .inv-qty { grid-area: qty; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .inv-meta { grid-area: meta; color: var(--muted); font-size: 0.82rem; min-width: 0; }
 .inv-meta .hot { color: var(--clay); }
+.muted.hot, .hot { color: var(--clay); }
 .inv-meta .soon { color: var(--amber); }
 .inv-detail {
   display: grid;
@@ -452,6 +453,36 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
 .kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .kpi-row .card { padding: 10px; }
 .kpi-row .kpi b { font-size: 1.05rem; }
+.kpi-button { text-align: left; font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+.kpi-button:hover { border-color: var(--sage); }
+
+/* Pack and supplier comparison: a table on wide screens, stacked cards on phones. */
+.pack-cmp { display: grid; gap: 6px; }
+.pack-cmp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 1.2fr);
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.pack-cmp-row.best { border-color: var(--sage); background: color-mix(in srgb, var(--sage) 10%, transparent); }
+.pack-cmp-head { border: 0; padding-top: 0; padding-bottom: 0; font-size: 0.8rem; color: var(--muted); }
+.pack-cmp-supplier { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.pack-cmp-row small { font-size: 0.78rem; }
+@media (max-width: 720px) {
+  .pack-cmp-head { display: none; }
+  .pack-cmp-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .pack-cmp-row > .pack-cmp-supplier { grid-column: 1 / -1; }
+}
+.material-card summary { cursor: pointer; display: grid; gap: 2px; list-style: none; }
+.material-card summary::-webkit-details-marker { display: none; }
+.material-card[open] summary { margin-bottom: 10px; }
+.material-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.inv-detail h4 { margin: 10px 0 4px; }
+.pack-fold > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.pack-fold[open] > summary { margin-bottom: 6px; }
 .sourcing-preview { flex: 1 0 100%; }
 .batch-size { display: grid; gap: 10px; }
 .compare-grid { display: grid; gap: 10px; }
