@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { money } from "../domain/format";
 import { useStore } from "../state/Store";
-import { InciDialog } from "../ui/InciDialog";
+import { LabelDialog } from "../ui/LabelDialog";
 import { navigate } from "../ui/router";
 
 export function TraceView({ kind, id }: { kind?: "batch" | "ingredient" | "container"; id?: string }) {
@@ -73,7 +73,7 @@ export function TraceView({ kind, id }: { kind?: "batch" | "ingredient" | "conta
                   </p>
                 </div>
                 <button className="btn" type="button" onClick={() => setLabelId(batch.id)}>
-                  INCI label
+                  Print labels
                 </button>
               </div>
               <p>
@@ -149,11 +149,14 @@ export function TraceView({ kind, id }: { kind?: "batch" | "ingredient" | "conta
         </article>
       </div>
       {labelBatch ? (
-        <InciDialog
+        <LabelDialog
           version={labelBatch.versionSnapshot}
           catalog={labelBatch.ingredientSnapshots}
           lotCode={labelBatch.lotCode}
           netGrams={labelBatch.fillWeightG}
+          madeDate={labelBatch.madeDate}
+          bestBy={labelBatch.expirationDate}
+          containerType={state.containers.find((item) => item.id === labelBatch.containerId)?.type}
           waterName={state.settings.waterInciName}
           showCommonNames={state.settings.showCommonNames}
           onClose={() => setLabelId(null)}

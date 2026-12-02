@@ -36,13 +36,17 @@ export function formatWeight(grams: number, unit: "g" | "oz", digits = 2): strin
   return `${round(value, digits).toFixed(digits)} ${unit}`;
 }
 
+function wholeF(c: number): number {
+  return Math.round((c * 9) / 5 + 32);
+}
+
 export function formatTempParts(range?: { min?: number; max?: number } | null): { celsius: string; fahrenheit: string } | null {
   const min = range?.min;
   const max = range?.max;
   if (min == null && max == null) return null;
-  if (min != null && max != null) return { celsius: `${min}–${max}°C`, fahrenheit: `${cToF(min)}–${cToF(max)}°F` };
-  if (max != null) return { celsius: `≤ ${max}°C`, fahrenheit: `≤ ${cToF(max)}°F` };
-  return { celsius: `≥ ${min}°C`, fahrenheit: `≥ ${cToF(min ?? 0)}°F` };
+  if (min != null && max != null) return { celsius: `${min}–${max}°C`, fahrenheit: `${wholeF(min)}–${wholeF(max)}°F` };
+  if (max != null) return { celsius: `≤ ${max}°C`, fahrenheit: `≤ ${wholeF(max)}°F` };
+  return { celsius: `≥ ${min}°C`, fahrenheit: `≥ ${wholeF(min ?? 0)}°F` };
 }
 
 export function money(n: number, digits = 2): string {
@@ -67,9 +71,16 @@ export function formatTempRange(range?: { min?: number; max?: number } | null): 
   const min = range?.min;
   const max = range?.max;
   if (min == null && max == null) return "—";
-  if (min != null && max != null) return `${min}–${max}°C (${cToF(min)}–${cToF(max)}°F)`;
-  if (max != null) return `≤ ${max}°C (≤ ${cToF(max)}°F)`;
-  return `≥ ${min}°C (≥ ${cToF(min ?? 0)}°F)`;
+  if (min != null && max != null) return `${min}–${max}°C (${wholeF(min)}–${wholeF(max)}°F)`;
+  if (max != null) return `≤ ${max}°C (≤ ${wholeF(max)}°F)`;
+  return `≥ ${min}°C (≥ ${wholeF(min ?? 0)}°F)`;
+}
+
+export function formatDay(iso: string): string {
+  const [year, month, day] = iso.split("-").map((part) => Number(part));
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (!year || !month || !day || month < 1 || month > 12) return iso || "—";
+  return `${names[month - 1]} ${day}, ${year}`;
 }
 
 export function todayISO(date = new Date()): string {

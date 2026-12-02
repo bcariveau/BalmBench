@@ -1,4 +1,6 @@
-import type { AppState, CompletedBatch, Container, ContainerLot, Formula, Ingredient, IngredientLot, ThemeMode, WaterInciName, WeightUnit } from "../types";
+import type { AppState, CompletedBatch, Container, ContainerLot, Formula, Ingredient, IngredientLot, ThemeMode, UnitSystem, WaterInciName } from "../types";
+import { migrateBundle } from "./migrate";
+import { SCHEMA_VERSION } from "./seed";
 
 export const GIST_FILENAME = "balmbench-data.json";
 const API = "https://api.github.com";
@@ -35,7 +37,9 @@ export interface SyncBundle {
   caveats: string[];
   preferences: {
     theme: ThemeMode;
-    weightUnit: WeightUnit;
+    unitSystem: UnitSystem;
+    /** Kept so a v1 backup still says which scale the bench was using. */
+    weightUnit: "g" | "oz";
     waterInciName: WaterInciName;
     showCommonNames: boolean;
   };
@@ -199,7 +203,7 @@ export async function updateGistFile(
 
 export function buildBundle(state: AppState, exportedAt = new Date().toISOString()): SyncBundle {
   return {
-    schemaVersion: state.schemaVersion,
+    schemaVersion: SCHEMA_VERSION,
     app: "BalmBench",
     exportedAt,
     dataUpdatedAt: state.settings.dataUpdatedAt,
@@ -212,7 +216,8 @@ export function buildBundle(state: AppState, exportedAt = new Date().toISOString
     caveats: state.caveats,
     preferences: {
       theme: state.settings.theme,
-      weightUnit: state.settings.weightUnit,
+      unitSystem: state.settings.unitSystem,
+      weightUnit: state.settings.unitSystem === "imperial" ? "oz" : "g",
       waterInciName: state.settings.waterInciName,
       showCommonNames: state.settings.showCommonNames,
     },
@@ -235,33 +240,34 @@ export function validateBundle(value: unknown): { ok: true; bundle: SyncBundle }
   if (!value || typeof value !== "object") return { ok: false, error: "Backup is not a JSON object." };
   const record = value as Partial<SyncBundle>;
   if (record.app !== "BalmBench") return { ok: false, error: "This file is not a BalmBench backup." };
-  if (record.schemaVersion !== 1) return { ok: false, error: "Unsupported backup version." };
+  if (record.schemaVersion !== 1 && record.schemaVersion !== 2) return { ok: false, error: "Unsupported backup version." };
   const keys = ["ingredients", "containers", "formulas", "ingredientLots", "containerLots", "batches", "caveats"] as const;
   for (const key of keys) {
     if (!Array.isArray(record[key])) return { ok: false, error: `Backup is missing ${key}.` };
   }
   if (!record.preferences || typeof record.preferences !== "object") return { ok: false, error: "Backup is missing preferences." };
-  return { ok: true, bundle: record as SyncBundle };
+  return { ok: true, bundle: migrateBundle(record) };
 }
 
 export function applyBundle(state: AppState, bundle: SyncBundle): AppState {
+  const migrated = bundle.schemaVersion === SCHEMA_VERSION && bundle.preferences.unitSystem ? bundle : migrateBundle(bundle);
   return {
     ...state,
-    schemaVersion: 1,
-    ingredients: bundle.ingredients,
-    containers: bundle.containers,
-    formulas: bundle.formulas,
-    ingredientLots: bundle.ingredientLots,
-    containerLots: bundle.containerLots,
-    batches: bundle.batches,
-    caveats: bundle.caveats,
+    schemaVersion: SCHEMA_VERSION,
+    ingredients: migrated.ingredients,
+    containers: migrated.containers,
+    formulas: migrated.formulas,
+    ingredientLots: migrated.ingredientLots,
+    containerLots: migrated.containerLots,
+    batches: migrated.batches,
+    caveats: migrated.caveats,
     settings: {
       ...state.settings,
-      theme: bundle.preferences.theme === "dark" ? "dark" : "light",
-      weightUnit: bundle.preferences.weightUnit === "oz" ? "oz" : "g",
-      waterInciName: bundle.preferences.waterInciName === "Water (Aqua)" ? "Water (Aqua)" : "Aqua",
-      showCommonNames: Boolean(bundle.preferences.showCommonNames),
-      dataUpdatedAt: bundle.dataUpdatedAt || state.settings.dataUpdatedAt,
+      theme: migrated.preferences.theme === "dark" ? "dark" : "light",
+      unitSystem: migrated.preferences.unitSystem === "imperial" ? "imperial" : "metric",
+      waterInciName: migrated.preferences.waterInciName === "Water (Aqua)" ? "Water (Aqua)" : "Aqua",
+      showCommonNames: Boolean(migrated.preferences.showCommonNames),
+      dataUpdatedAt: migrated.dataUpdatedAt || state.settings.dataUpdatedAt,
     },
   };
 }

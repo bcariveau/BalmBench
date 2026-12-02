@@ -5,12 +5,14 @@ export function Modal({
   children,
   onClose,
   wide,
+  className,
   testId,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
+  className?: string;
   testId?: string;
 }) {
   useEffect(() => {
@@ -24,7 +26,7 @@ export function Modal({
   return (
     <div className="modal-back" role="presentation" onMouseDown={onClose}>
       <div
-        className={`modal${wide ? " wide" : ""}`}
+        className={`modal${wide ? " wide" : ""}${className ? ` ${className}` : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -203,8 +205,8 @@ export function IconCloud() {
 export function IconGear() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M5.8 5.8l1.4 1.4M16.8 16.8l1.4 1.4M18.2 5.8l-1.4 1.4M7.2 16.8l-1.4 1.4" />
+      <path d="M9.2 2.8h5.6l.7 2.3 2.1-.9 2.2 3.8-1.6 1.6.2 2.2 1.6 1.6-2.2 3.8-2.1-.9-.7 2.3H9.2l-.7-2.3-2.1.9-2.2-3.8 1.6-1.6-.2-2.2-1.6-1.6 2.2-3.8 2.1.9z" />
+      <circle cx="12" cy="12" r="2.4" />
     </svg>
   );
 }

@@ -101,6 +101,11 @@ export function buildInciItems(
   return [...above, ...below];
 }
 
+/** Product labels list every ingredient in descending order by weight, including those under 1%. */
+export function inciByDescendingWeight(items: InciItem[]): InciItem[] {
+  return [...items].sort((a, b) => b.pct - a.pct || a.inciName.localeCompare(b.inciName));
+}
+
 export function formatInciList(items: InciItem[], options: Pick<InciOptions, "waterName" | "showCommonNames">): string {
   return items
     .map((item) => decorate(item.inciName, options.waterName, options.showCommonNames, item.commonNames))

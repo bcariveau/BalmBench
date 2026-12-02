@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { effectiveCostPerG } from "../domain/catalog";
 import { diffIsEmpty, diffVersions } from "../domain/diff";
-import { formatTempRange, formatWeight, money, phaseLabel, productLabel, uid } from "../domain/format";
-import { gramsForPct } from "../domain/scale";
+import { formatTempRange, money, phaseLabel, productLabel, uid } from "../domain/format";
 import { evaluateGuardrails, guardrailCounts } from "../domain/guardrails";
+import { scaleFormula } from "../domain/scale";
 import { blankVersion, createSeedState } from "../domain/seed";
+import { displayToGrams, formatBench, formatMass, gramsToDisplay, netWeightLabel } from "../domain/units";
 import { cloneFormula, commitDraft, latestVersion, nextVersionLabel, restoreAsNewVersion, startDraft } from "../domain/versions";
 import { useStore } from "../state/Store";
-import { Badge, useNarrow } from "../ui/bits";
+import { Badge, NamePicker, useNarrow } from "../ui/bits";
 import { InciDialog } from "../ui/InciDialog";
+import { LabelDialog } from "../ui/LabelDialog";
 import { navigate } from "../ui/router";
-import type { FormulaVersion, Phase, PhWindow, ProductType } from "../types";
+import type { FormulaVersion, Phase, PhWindow, PreferredBatch, ProductType } from "../types";
 
 const PHASES: Phase[] = ["water", "oil", "cool_down"];
 const TEMP_KEYS = [
@@ -30,6 +32,8 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
   const [note, setNote] = useState("");
   const [history, setHistory] = useState(false);
   const [inciOpen, setInciOpen] = useState(false);
+  const [labelsOpen, setLabelsOpen] = useState(() => new URLSearchParams((window.location.hash.split("?")[1] ?? "")).get("labels") === "1");
+  const [batch, setBatch] = useState<PreferredBatch | null>(null);
   const [compareA, setCompareA] = useState("");
   const [compareB, setCompareB] = useState("");
 
@@ -40,11 +44,24 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
     setHistory(false);
   }, [formula?.id, formula?.versions.length]);
 
+  useEffect(() => {
+    setBatch(formula?.preferredBatch ?? null);
+  }, [formula?.id]);
+
   function createFormula() {
     const id = uid("formula");
     mutate((current) => ({
       ...current,
-      formulas: [...current.formulas, { id, createdAt: new Date().toISOString(), versions: [], draft: blankVersion() }],
+      formulas: [
+        ...current.formulas,
+        {
+          id,
+          createdAt: new Date().toISOString(),
+          versions: [],
+          draft: blankVersion(),
+          preferredBatch: { mode: "weight", containerId: null, containerCount: 24, weightG: 100, overagePct: 0 },
+        },
+      ],
     }));
     navigate(`/recipes/${id}`);
   }
@@ -182,8 +199,11 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
                   </p>
                 </div>
                 <div className="cluster">
-                  <button className="btn" type="button" onClick={() => setInciOpen(true)}>
-                    INCI label
+                  <button className="btn" type="button" onClick={() => setLabelsOpen(true)}>
+                    Print labels
+                  </button>
+                  <button className="btn ghost" type="button" onClick={() => setInciOpen(true)}>
+                    INCI text
                   </button>
                   <button className="btn ghost" type="button" onClick={() => setHistory((open) => !open)}>
                     History
@@ -276,11 +296,49 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
                   </button>
                 </>
               )}
+            </div>
+
+            {shown ? (
+              <BatchSizer
+                version={shown}
+                containers={state.containers}
+                ingredients={state.ingredients}
+                system={state.settings.unitSystem}
+                batch={batch ?? formula.preferredBatch}
+                onChange={(next) => {
+                  setBatch(next);
+                  mutate((current) => ({
+                    ...current,
+                    formulas: current.formulas.map((item) => (item.id === formula.id ? { ...item, preferredBatch: next } : item)),
+                  }));
+                }}
+                onMake={(next) => {
+                  const params = new URLSearchParams({
+                    formula: formula.id,
+                    mode: next.mode,
+                    count: String(next.containerCount),
+                    weight: String(next.weightG),
+                    overage: String(next.overagePct),
+                  });
+                  if (next.containerId) params.set("container", next.containerId);
+                  navigate(`/batch?${params.toString()}`);
+                }}
+              />
+            ) : null}
+
+            {editing && formula.draft ? (
+              <Editor draft={formula.draft} patchDraft={patchDraft} containers={state.containers} ingredients={state.ingredients} system={state.settings.unitSystem} />
+            ) : selected ? (
+              <RecipeRead version={selected} ingredients={state.ingredients} containers={state.containers} system={state.settings.unitSystem} batch={batch ?? formula.preferredBatch} />
+            ) : null}
+
+            <details className="more-menu card">
+              <summary className="btn ghost">More</summary>
               <button
                 className="btn danger"
                 type="button"
                 onClick={() => {
-                  if (state.batches.some((batch) => batch.formulaId === formula.id)) {
+                  if (state.batches.some((item) => item.formulaId === formula.id)) {
                     window.alert("Completed batches still point at this formula, so it stays in the book.");
                     return;
                   }
@@ -289,15 +347,9 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
                   navigate("/recipes");
                 }}
               >
-                Delete
+                Delete formula
               </button>
-            </div>
-
-            {editing && formula.draft ? (
-              <Editor draft={formula.draft} patchDraft={patchDraft} containers={state.containers} ingredients={state.ingredients} />
-            ) : selected ? (
-              <RecipeRead version={selected} ingredients={state.ingredients} containers={state.containers} />
-            ) : null}
+            </details>
 
             {history ? (
               <article className="card stack">
@@ -381,6 +433,17 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
           </div>
         ) : null}
       </div>
+      {labelsOpen && shown ? (
+        <LabelDialog
+          version={shown}
+          catalog={state.ingredients}
+          waterName={state.settings.waterInciName}
+          showCommonNames={state.settings.showCommonNames}
+          netGrams={state.containers.find((item) => item.id === (batch ?? formula.preferredBatch).containerId)?.approxFillG || shown.batchSizeDefaultG}
+          containerType={state.containers.find((item) => item.id === (batch ?? formula.preferredBatch).containerId)?.type}
+          onClose={() => setLabelsOpen(false)}
+        />
+      ) : null}
       {inciOpen && shown ? (
         <InciDialog
           version={shown}
@@ -404,15 +467,28 @@ function RecipeRead({
   version,
   ingredients,
   containers,
+  system,
+  batch,
 }: {
   version: FormulaVersion;
   ingredients: ReturnType<typeof createSeedState>["ingredients"];
   containers: ReturnType<typeof createSeedState>["containers"];
+  system: "metric" | "imperial";
+  batch: PreferredBatch;
 }) {
+  const container = containers.find((item) => item.id === batch.containerId);
+  const scaled = scaleFormula(version.ingredients, {
+    mode: batch.mode,
+    weightValue: batch.weightG,
+    weightUnit: "g",
+    containerCount: batch.containerCount,
+    fillG: container?.approxFillG ?? 0,
+    overagePct: batch.mode === "count" ? batch.overagePct : 0,
+  });
   return (
     <article className="card stack">
       <div className="grid-3">
-        <Meta label="Default batch" value={`${version.batchSizeDefaultG} g`} />
+        <Meta label="This batch" value={formatMass(scaled.batchG, system)} />
         <Meta label="Shelf life" value={`${version.estimatedShelfLifeMonths} months`} />
         <Meta label="Target pH" value={version.targetPhRange ? `${version.targetPhRange.min}–${version.targetPhRange.max}` : "—"} />
         <Meta label="System" value={version.isAnhydrous ? "Anhydrous" : "Emulsion / aqueous"} />
@@ -426,19 +502,18 @@ function RecipeRead({
         ))}
       </div>
       <div className="list">
-        {version.ingredients.map((line) => {
+        {scaled.lines.map((line) => {
           const ingredient = ingredients.find((item) => item.id === line.ingredientId);
           const cost = ingredient ? effectiveCostPerG(ingredient) : null;
-          const grams = gramsForPct(version.batchSizeDefaultG, line.pct);
           return (
             <div key={`${line.ingredientId}-${line.phase}`} className="split">
               <div>
                 <strong>{ingredient?.name ?? line.ingredientId}</strong>
                 <div className="muted">
-                  {line.pct}% · {phaseLabel(line.phase)} · {formatWeight(grams, "g")}
+                  {line.pct}% · {phaseLabel(line.phase)} · {formatBench(line.grams, system, ingredient?.category)}
                 </div>
               </div>
-              <span>{cost == null ? "No cost" : money(grams * cost, 2)}</span>
+              <span>{cost == null ? "No cost" : money(line.grams * cost, 2)}</span>
             </div>
           );
         })}
@@ -458,12 +533,15 @@ function Editor({
   patchDraft,
   ingredients,
   containers,
+  system,
 }: {
   draft: FormulaVersion;
   patchDraft: (partial: Partial<FormulaVersion>) => void;
   ingredients: ReturnType<typeof createSeedState>["ingredients"];
   containers: ReturnType<typeof createSeedState>["containers"];
+  system: "metric" | "imperial";
 }) {
+  const batchUnit = system === "imperial" ? "oz" : "g";
   const total = draft.ingredients.reduce((sum, line) => sum + line.pct, 0);
   return (
     <article className="card stack">
@@ -497,8 +575,14 @@ function Editor({
           <span>Anhydrous</span>
         </label>
         <label className="field">
-          <span>Default batch (g)</span>
-          <input type="number" min={0} value={draft.batchSizeDefaultG} onChange={(event) => patchDraft({ batchSizeDefaultG: Number(event.target.value) || 0 })} />
+          <span>Default batch ({batchUnit})</span>
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            value={gramsToDisplay(draft.batchSizeDefaultG, batchUnit)}
+            onChange={(event) => patchDraft({ batchSizeDefaultG: displayToGrams(Number(event.target.value) || 0, batchUnit) })}
+          />
         </label>
         <label className="field">
           <span>Shelf life (months)</span>
@@ -625,7 +709,7 @@ function Editor({
               }}
             />
             <span>
-              {container.name} · {container.approxFillG} g
+              {container.name} · {container.sizeLabel} · {formatMass(container.approxFillG, system)}
             </span>
           </label>
         ))}
@@ -653,6 +737,14 @@ function Editor({
               <label className="field">
         <span>Notes</span>
         <textarea value={draft.notes} onChange={(event) => patchDraft({ notes: event.target.value })} />
+      </label>
+      <label className="field">
+        <span>Label directions</span>
+        <textarea value={draft.directions ?? ""} placeholder="Used on the printed label when filled in." onChange={(event) => patchDraft({ directions: event.target.value })} />
+      </label>
+      <label className="field">
+        <span>Label warnings</span>
+        <textarea value={draft.warnings ?? ""} onChange={(event) => patchDraft({ warnings: event.target.value })} />
       </label>
     </article>
   );
@@ -705,6 +797,119 @@ function DiffPanel({
       ))}
       {diff.stepsReordered ? <p>Step order changed.</p> : null}
     </div>
+  );
+}
+
+function containerNoun(type: string): string {
+  const name = type.toLowerCase();
+  if (name.includes("tube")) return "tubes";
+  if (name.includes("tin")) return "tins";
+  if (name.includes("jar")) return "jars";
+  return "containers";
+}
+
+function BatchSizer({
+  version,
+  containers,
+  ingredients,
+  system,
+  batch,
+  onChange,
+  onMake,
+}: {
+  version: FormulaVersion;
+  containers: ReturnType<typeof createSeedState>["containers"];
+  ingredients: ReturnType<typeof createSeedState>["ingredients"];
+  system: "metric" | "imperial";
+  batch: PreferredBatch;
+  onChange: (batch: PreferredBatch) => void;
+  onMake: (batch: PreferredBatch) => void;
+}) {
+  const container = containers.find((item) => item.id === batch.containerId) ?? containers.find((item) => item.id === version.defaultContainerId) ?? containers[0];
+  const entryUnit = system === "imperial" ? "oz" : "g";
+  const scaled = scaleFormula(version.ingredients, {
+    mode: batch.mode,
+    weightValue: batch.weightG,
+    weightUnit: "g",
+    containerCount: batch.containerCount,
+    fillG: container?.approxFillG ?? 0,
+    overagePct: batch.mode === "count" ? batch.overagePct : 0,
+  });
+  const ordered = [...containers].sort((a, b) => Number(version.recommendedContainerIds.includes(b.id)) - Number(version.recommendedContainerIds.includes(a.id)));
+  return (
+    <article className="card stack batch-size" data-testid="batch-sizer">
+      <div className="split">
+        <h3>Batch size</h3>
+        <strong>{formatMass(scaled.batchG, system)}</strong>
+      </div>
+      <div className="segment">
+        <button type="button" className="btn" aria-pressed={batch.mode === "count"} onClick={() => onChange({ ...batch, mode: "count", containerId: container?.id ?? null, overagePct: batch.overagePct || 5 })}>
+          Container count
+        </button>
+        <button type="button" className="btn" aria-pressed={batch.mode === "weight"} onClick={() => onChange({ ...batch, mode: "weight", overagePct: 0, weightG: scaled.batchG || batch.weightG })}>
+          Total weight
+        </button>
+      </div>
+      <NamePicker
+        label="Container"
+        value={container?.id ?? ""}
+        onChange={(id) => onChange({ ...batch, containerId: id })}
+        options={ordered.map((item) => ({
+          id: item.id,
+          label: `${item.name} · ${item.sizeLabel} · fill ${formatMass(item.approxFillG, system)}`,
+        }))}
+      />
+      {batch.mode === "count" ? (
+        <div className="fields cols-2">
+          <label className="field">
+            <span>How many</span>
+            <input
+              type="number"
+              min={0}
+              value={batch.containerCount}
+              onChange={(event) => onChange({ ...batch, containerId: container?.id ?? null, containerCount: Math.max(0, Math.floor(Number(event.target.value) || 0)) })}
+            />
+          </label>
+          <label className="field">
+            <span>Pouring overage %</span>
+            <input type="number" min={0} step="0.5" value={batch.overagePct} onChange={(event) => onChange({ ...batch, overagePct: Number(event.target.value) || 0 })} />
+          </label>
+        </div>
+      ) : (
+        <label className="field">
+          <span>Total weight ({entryUnit})</span>
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            value={gramsToDisplay(batch.weightG, entryUnit)}
+            onChange={(event) => onChange({ ...batch, weightG: displayToGrams(Number(event.target.value) || 0, entryUnit) })}
+          />
+        </label>
+      )}
+      <p className="muted">
+        {batch.mode === "count"
+          ? `${batch.containerCount} × ${container?.sizeLabel ?? "container"}${batch.overagePct ? ` plus ${batch.overagePct}% overage` : ""}`
+          : `${formatMass(scaled.batchG, system)} total${container ? ` · about ${scaled.units} × ${container.sizeLabel} ${containerNoun(container.type)}` : ""}`}
+        . Each unit labels as {netWeightLabel(container?.approxFillG ?? 0)}.
+      </p>
+      <div className="list">
+        {scaled.lines.map((line) => {
+          const ingredient = ingredients.find((item) => item.id === line.ingredientId);
+          return (
+            <div key={`${line.ingredientId}-${line.phase}`} className="split">
+              <span>{ingredient?.name ?? line.ingredientId}</span>
+              <strong>{formatBench(line.grams, system, ingredient?.category)}</strong>
+            </div>
+          );
+        })}
+      </div>
+      <div className="make-bar">
+        <button className="btn primary" type="button" onClick={() => onMake({ ...batch, containerId: container?.id ?? null, weightG: batch.mode === "weight" ? batch.weightG : scaled.batchG })}>
+          Make this batch
+        </button>
+      </div>
+    </article>
   );
 }
 

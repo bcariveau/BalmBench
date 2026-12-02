@@ -65,6 +65,8 @@ export function diffVersions(from: FormulaVersion, to: FormulaVersion, ingredien
   push("Shelf life", `${from.estimatedShelfLifeMonths} mo`, `${to.estimatedShelfLifeMonths} mo`);
   push("Containers", from.recommendedContainerIds.join(", ") || "—", to.recommendedContainerIds.join(", ") || "—");
   push("Notes", from.notes || "—", to.notes || "—");
+  push("Directions", from.directions || "—", to.directions || "—");
+  push("Warnings", from.warnings || "—", to.warnings || "—");
 
   return { ingredients: ingredientDiffs, temps, ph, stepsAdded, stepsRemoved, stepsReordered, fields };
 }

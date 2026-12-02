@@ -24,6 +24,10 @@ export function App() {
   const { state, patchSettings, sync } = useStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [route.tab, route.formulaId, route.segment]);
+
+  useEffect(() => {
     const titles: Record<TabName, string> = {
       recipes: "Recipes",
       batch: "Batch",
@@ -38,7 +42,7 @@ export function App() {
     <div className="app" data-testid="app-root">
       <header className="header no-print">
         <div className="brand">
-          <span className="mark" aria-hidden="true" />
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}brand/hnf-emblem.svg`} alt="" />
           <strong>BalmBench</strong>
         </div>
         <div className="header-actions">
@@ -74,9 +78,9 @@ export function App() {
             <IconGear /> Settings
           </button>
         </aside>
-        <main>
+        <main className="main">
           {route.tab === "recipes" ? <RecipesView formulaId={route.formulaId} /> : null}
-          {route.tab === "batch" ? <BatchView /> : null}
+          {route.tab === "batch" ? <BatchView prefill={route.batch} /> : null}
           {route.tab === "inventory" ? <InventoryView segment={route.segment} /> : null}
           {route.tab === "costing" ? <CostingView /> : null}
           {route.tab === "trace" ? <TraceView kind={route.traceKind} id={route.traceId} /> : null}

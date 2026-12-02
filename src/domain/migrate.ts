@@ -1,0 +1,377 @@
+import type {
+  AppSettings,
+  AppState,
+  BulkPrice,
+  CompletedBatch,
+  Container,
+  ContainerLot,
+  Formula,
+  FormulaVersion,
+  Ingredient,
+  IngredientLot,
+  PreferredBatch,
+  UnitSystem,
+} from "../types";
+import { inferEntry } from "./units";
+import { SCHEMA_VERSION, createSeedState, defaultSettings } from "./seed";
+
+interface LooseQuote {
+  id?: string;
+  supplier?: string;
+  packSizeG?: number;
+  packLabel?: string;
+  packQty?: number;
+  priceUsd?: number;
+  costPerG?: number;
+  unitCostUsd?: number;
+  url?: string;
+  checkedDate?: string;
+}
+
+interface LooseRecord {
+  [key: string]: unknown;
+}
+
+function isRecord(value: unknown): value is LooseRecord {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function num(value: unknown, fallback = 0): number {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function str(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function unitSystemFrom(settings: LooseRecord | undefined): UnitSystem {
+  if (settings?.unitSystem === "imperial" || settings?.unitSystem === "metric") return settings.unitSystem;
+  if (settings?.weightUnit === "oz") return "imperial";
+  return "metric";
+}
+
+function pickQuote(quotes: LooseQuote[], activeId: unknown, costKey: "costPerG" | "unitCostUsd"): LooseQuote | null {
+  if (!quotes.length) return null;
+  const active = quotes.find((quote) => quote.id && quote.id === activeId);
+  if (active) return active;
+  let best: LooseQuote | null = null;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (const quote of quotes) {
+    const cost = num(quote[costKey], Number.NaN);
+    const derived =
+      costKey === "costPerG"
+        ? num(quote.packSizeG) > 0
+          ? num(quote.priceUsd) / num(quote.packSizeG)
+          : cost
+        : num(quote.packQty) > 0
+          ? num(quote.priceUsd) / num(quote.packQty)
+          : cost;
+    if (!Number.isFinite(derived)) continue;
+    if (derived < bestCost) {
+      best = quote;
+      bestCost = derived;
+    }
+  }
+  return best ?? quotes[0];
+}
+
+export function bulkFromIngredient(raw: LooseRecord): BulkPrice {
+  if (isRecord(raw.bulk) && (num(raw.bulk.packSizeG) > 0 || num(raw.bulk.priceUsd) > 0 || str(raw.bulk.packLabel))) {
+    return normalizeBulk(raw.bulk, "mass");
+  }
+  const quotes = Array.isArray(raw.quotes) ? (raw.quotes.filter(isRecord) as LooseQuote[]) : [];
+  const quote = pickQuote(quotes, raw.activeQuoteId, "costPerG");
+  const packSizeG = num(quote?.packSizeG);
+  const priceUsd = num(quote?.priceUsd);
+  const override = raw.costOverridePerG == null ? null : num(raw.costOverridePerG, Number.NaN);
+  const entry = inferEntry(str(quote?.packLabel), packSizeG);
+  const sized = packSizeG > 0 ? packSizeG : entry.unit === "g" ? 1 : packSizeG;
+  const price = override != null && Number.isFinite(override) && sized > 0 ? override * sized : priceUsd;
+  return {
+    supplier: str(quote?.supplier),
+    packLabel: str(quote?.packLabel) || (sized ? `${entry.amount} ${entry.unit === "flOz" ? "fl oz" : entry.unit}` : ""),
+    packSizeG: sized,
+    packQty: 0,
+    priceUsd: price,
+    url: str(quote?.url),
+    checkedDate: str(quote?.checkedDate),
+    entryAmount: sized === packSizeG && packSizeG > 0 ? entry.amount : sized,
+    entryUnit: sized === packSizeG && packSizeG > 0 ? entry.unit : "g",
+  };
+}
+
+export function bulkFromContainer(raw: LooseRecord): BulkPrice {
+  if (isRecord(raw.bulk) && (num(raw.bulk.packQty) > 0 || num(raw.bulk.priceUsd) > 0 || str(raw.bulk.packLabel))) {
+    return normalizeBulk(raw.bulk, "count");
+  }
+  const quotes = Array.isArray(raw.quotes) ? (raw.quotes.filter(isRecord) as LooseQuote[]) : [];
+  const quote = pickQuote(quotes, raw.activeQuoteId, "unitCostUsd");
+  const packQty = Math.max(0, Math.round(num(quote?.packQty)));
+  const priceUsd = num(quote?.priceUsd);
+  const override = raw.costOverrideUsd == null ? null : num(raw.costOverrideUsd, Number.NaN);
+  const price = override != null && Number.isFinite(override) && packQty > 0 ? override * packQty : priceUsd;
+  return {
+    supplier: str(quote?.supplier),
+    packLabel: str(quote?.packLabel) || (packQty ? `Pack of ${packQty}` : ""),
+    packSizeG: 0,
+    packQty,
+    priceUsd: price,
+    url: str(quote?.url),
+    checkedDate: str(quote?.checkedDate),
+    entryAmount: packQty,
+    entryUnit: "g",
+  };
+}
+
+function normalizeBulk(raw: LooseRecord, kind: "mass" | "count"): BulkPrice {
+  const packSizeG = kind === "mass" ? num(raw.packSizeG) : 0;
+  const packQty = kind === "count" ? Math.max(0, Math.round(num(raw.packQty))) : 0;
+  const entryUnit = raw.entryUnit;
+  const unit = entryUnit === "kg" || entryUnit === "oz" || entryUnit === "lb" || entryUnit === "mL" || entryUnit === "flOz" || entryUnit === "g" ? entryUnit : "g";
+  const entryAmount = num(raw.entryAmount, kind === "count" ? packQty : packSizeG);
+  return {
+    supplier: str(raw.supplier),
+    packLabel: str(raw.packLabel),
+    packSizeG,
+    packQty,
+    priceUsd: num(raw.priceUsd),
+    url: str(raw.url),
+    checkedDate: str(raw.checkedDate),
+    entryAmount,
+    entryUnit: unit,
+  };
+}
+
+function migrateIngredient(raw: unknown): Ingredient | null {
+  if (!isRecord(raw) || !str(raw.id)) return null;
+  const ingredient = raw as unknown as Ingredient;
+  return {
+    ...ingredient,
+    id: str(raw.id),
+    name: str(raw.name),
+    inciName: str(raw.inciName),
+    category: str(raw.category),
+    notes: str(raw.notes),
+    bulk: bulkFromIngredient(raw),
+    reorderThresholdG: num(raw.reorderThresholdG),
+  };
+}
+
+function migrateContainer(raw: unknown): Container | null {
+  if (!isRecord(raw) || !str(raw.id)) return null;
+  const container = raw as unknown as Container;
+  return {
+    ...container,
+    id: str(raw.id),
+    name: str(raw.name),
+    type: str(raw.type),
+    sizeLabel: str(raw.sizeLabel),
+    approxFillG: num(raw.approxFillG),
+    notes: str(raw.notes),
+    bulk: bulkFromContainer(raw),
+    reorderThresholdUnits: num(raw.reorderThresholdUnits),
+  };
+}
+
+function preferredFrom(raw: LooseRecord, version: FormulaVersion | undefined): PreferredBatch {
+  if (isRecord(raw.preferredBatch)) {
+    const batch = raw.preferredBatch;
+    const mode = batch.mode === "count" ? "count" : "weight";
+    return {
+      mode,
+      containerId: typeof batch.containerId === "string" ? batch.containerId : null,
+      containerCount: Math.max(0, Math.floor(num(batch.containerCount))),
+      weightG: num(batch.weightG, version?.batchSizeDefaultG ?? 0),
+      overagePct: num(batch.overagePct, mode === "count" ? 5 : 0),
+    };
+  }
+  const weightG = version?.batchSizeDefaultG ?? 100;
+  return {
+    mode: "weight",
+    containerId: version?.defaultContainerId ?? null,
+    containerCount: 12,
+    weightG,
+    overagePct: 0,
+  };
+}
+
+function migrateFormula(raw: unknown): Formula | null {
+  if (!isRecord(raw) || !str(raw.id)) return null;
+  const versions = Array.isArray(raw.versions) ? raw.versions.filter(isRecord).map(migrateVersion) : [];
+  const draft = isRecord(raw.draft) ? migrateVersion(raw.draft) : null;
+  return {
+    id: str(raw.id),
+    createdAt: str(raw.createdAt),
+    versions,
+    draft,
+    preferredBatch: preferredFrom(raw, versions.at(-1) ?? draft ?? undefined),
+  };
+}
+
+function migrateVersion(raw: LooseRecord): FormulaVersion {
+  const version = raw as unknown as FormulaVersion;
+  return {
+    ...version,
+    id: str(raw.id),
+    versionLabel: str(raw.versionLabel),
+    ingredients: Array.isArray(raw.ingredients) ? (raw.ingredients as FormulaVersion["ingredients"]) : [],
+    steps: Array.isArray(raw.steps) ? raw.steps.filter((step): step is string => typeof step === "string") : [],
+    notes: str(raw.notes),
+    inciMinorOrder: Array.isArray(raw.inciMinorOrder) ? raw.inciMinorOrder.filter((item): item is string => typeof item === "string") : [],
+    directions: typeof raw.directions === "string" ? raw.directions : undefined,
+    warnings: typeof raw.warnings === "string" ? raw.warnings : undefined,
+    batchSizeDefaultG: num(raw.batchSizeDefaultG),
+    recommendedContainerIds: Array.isArray(raw.recommendedContainerIds)
+      ? raw.recommendedContainerIds.filter((item): item is string => typeof item === "string")
+      : [],
+  };
+}
+
+function migrateIngredientLot(raw: unknown): IngredientLot | null {
+  if (!isRecord(raw) || !str(raw.id)) return null;
+  const qtyOriginalG = num(raw.qtyOriginalG, num(raw.qtyRemainingG));
+  const unitCostPerG = num(raw.unitCostPerG);
+  const paidUsd = raw.paidUsd == null ? unitCostPerG * qtyOriginalG : num(raw.paidUsd);
+  return {
+    ...(raw as unknown as IngredientLot),
+    id: str(raw.id),
+    ingredientId: str(raw.ingredientId),
+    lotCode: str(raw.lotCode),
+    supplier: str(raw.supplier),
+    qtyRemainingG: num(raw.qtyRemainingG),
+    qtyOriginalG,
+    paidUsd,
+    unitCostPerG: qtyOriginalG > 0 ? paidUsd / qtyOriginalG : unitCostPerG,
+    purchaseDate: str(raw.purchaseDate),
+    expirationDate: str(raw.expirationDate),
+    notes: str(raw.notes),
+  };
+}
+
+function migrateContainerLot(raw: unknown): ContainerLot | null {
+  if (!isRecord(raw) || !str(raw.id)) return null;
+  const qtyOriginal = num(raw.qtyOriginal, num(raw.qtyRemaining));
+  const unitCostUsd = num(raw.unitCostUsd);
+  const paidUsd = raw.paidUsd == null ? unitCostUsd * qtyOriginal : num(raw.paidUsd);
+  return {
+    ...(raw as unknown as ContainerLot),
+    id: str(raw.id),
+    containerId: str(raw.containerId),
+    lotCode: str(raw.lotCode),
+    supplier: str(raw.supplier),
+    qtyRemaining: num(raw.qtyRemaining),
+    qtyOriginal,
+    paidUsd,
+    unitCostUsd: qtyOriginal > 0 ? paidUsd / qtyOriginal : unitCostUsd,
+    purchaseDate: str(raw.purchaseDate),
+    expirationDate: str(raw.expirationDate),
+    notes: str(raw.notes),
+  };
+}
+
+function migrateSettings(raw: LooseRecord | undefined, now: string): AppSettings {
+  const base = defaultSettings(now);
+  if (!raw) return base;
+  return {
+    ...base,
+    theme: raw.theme === "dark" ? "dark" : "light",
+    unitSystem: unitSystemFrom(raw),
+    waterInciName: raw.waterInciName === "Water (Aqua)" ? "Water (Aqua)" : "Aqua",
+    showCommonNames: Boolean(raw.showCommonNames),
+    githubToken: str(raw.githubToken),
+    gistId: typeof raw.gistId === "string" ? raw.gistId : null,
+    lastSyncedAt: typeof raw.lastSyncedAt === "string" ? raw.lastSyncedAt : null,
+    lastSyncedRevision: typeof raw.lastSyncedRevision === "string" ? raw.lastSyncedRevision : null,
+    localRevision: num(raw.localRevision, 1),
+    syncedLocalRevision: num(raw.syncedLocalRevision, 1),
+    dataUpdatedAt: str(raw.dataUpdatedAt, now),
+  };
+}
+
+export interface LooseBundle {
+  schemaVersion?: number;
+  app?: string;
+  exportedAt?: string;
+  dataUpdatedAt?: string;
+  ingredients?: unknown[];
+  containers?: unknown[];
+  formulas?: unknown[];
+  ingredientLots?: unknown[];
+  containerLots?: unknown[];
+  batches?: unknown[];
+  caveats?: unknown[];
+  preferences?: LooseRecord;
+}
+
+export function migrateBundle(raw: LooseBundle, now = new Date().toISOString()): {
+  schemaVersion: number;
+  app: "BalmBench";
+  exportedAt: string;
+  dataUpdatedAt: string;
+  ingredients: Ingredient[];
+  containers: Container[];
+  formulas: Formula[];
+  ingredientLots: IngredientLot[];
+  containerLots: ContainerLot[];
+  batches: CompletedBatch[];
+  caveats: string[];
+  preferences: Pick<AppSettings, "theme" | "unitSystem" | "waterInciName" | "showCommonNames"> & { weightUnit: "g" | "oz" };
+} {
+  const settings = migrateSettings(raw.preferences, str(raw.dataUpdatedAt, now));
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    app: "BalmBench",
+    exportedAt: str(raw.exportedAt, now),
+    dataUpdatedAt: settings.dataUpdatedAt,
+    ingredients: (raw.ingredients ?? []).map(migrateIngredient).filter((item): item is Ingredient => Boolean(item)),
+    containers: (raw.containers ?? []).map(migrateContainer).filter((item): item is Container => Boolean(item)),
+    formulas: (raw.formulas ?? []).map(migrateFormula).filter((item): item is Formula => Boolean(item)),
+    ingredientLots: (raw.ingredientLots ?? []).map(migrateIngredientLot).filter((item): item is IngredientLot => Boolean(item)),
+    containerLots: (raw.containerLots ?? []).map(migrateContainerLot).filter((item): item is ContainerLot => Boolean(item)),
+    batches: (raw.batches ?? []).filter(isRecord) as unknown as CompletedBatch[],
+    caveats: (raw.caveats ?? []).filter((item): item is string => typeof item === "string"),
+    preferences: {
+      theme: settings.theme,
+      unitSystem: settings.unitSystem,
+      weightUnit: settings.unitSystem === "imperial" ? "oz" : "g",
+      waterInciName: settings.waterInciName,
+      showCommonNames: settings.showCommonNames,
+    },
+  };
+}
+
+export function migrateState(input: unknown, now = new Date().toISOString()): AppState {
+  if (!isRecord(input)) return createSeedState(now);
+  if (input.app === "BalmBench") {
+    const bundle = migrateBundle(input as LooseBundle, now);
+    const seed = createSeedState(now);
+    return {
+      ...seed,
+      ...bundle,
+      schemaVersion: SCHEMA_VERSION,
+      settings: {
+        ...seed.settings,
+        ...bundle.preferences,
+        dataUpdatedAt: bundle.dataUpdatedAt,
+      },
+    };
+  }
+  if (!Array.isArray(input.ingredients) || !isRecord(input.settings)) return createSeedState(now);
+  const settings = migrateSettings(input.settings, now);
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    ingredients: input.ingredients.map(migrateIngredient).filter((item): item is Ingredient => Boolean(item)),
+    containers: Array.isArray(input.containers) ? input.containers.map(migrateContainer).filter((item): item is Container => Boolean(item)) : [],
+    formulas: Array.isArray(input.formulas) ? input.formulas.map(migrateFormula).filter((item): item is Formula => Boolean(item)) : [],
+    ingredientLots: Array.isArray(input.ingredientLots)
+      ? input.ingredientLots.map(migrateIngredientLot).filter((item): item is IngredientLot => Boolean(item))
+      : [],
+    containerLots: Array.isArray(input.containerLots)
+      ? input.containerLots.map(migrateContainerLot).filter((item): item is ContainerLot => Boolean(item))
+      : [],
+    batches: Array.isArray(input.batches) ? (input.batches.filter(isRecord) as unknown as CompletedBatch[]) : [],
+    caveats: Array.isArray(input.caveats) ? input.caveats.filter((item): item is string => typeof item === "string") : [],
+    settings,
+  };
+}
