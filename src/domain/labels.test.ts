@@ -1,6 +1,7 @@
 import {
   AVERY_LAYOUTS,
   CUSTOM_LAYOUT_ID,
+  containerLabelFit,
   MIN_INGREDIENT_PT,
   customLayoutFor,
   largestFittingScale,
@@ -64,5 +65,46 @@ describe("label fitting and custom sheets", () => {
 
   it("has no built-in sheet with a problem", () => {
     for (const layout of AVERY_LAYOUTS) expect(layoutProblems(layout), layout.id).toEqual([]);
+  });
+});
+
+describe("label fit on a measured container", () => {
+  const wrap = AVERY_LAYOUTS.find((layout) => layout.id === "94233")!;
+  const tall = AVERY_LAYOUTS.find((layout) => layout.id === "94093")!;
+  const tin = AVERY_LAYOUTS.find((layout) => layout.id === "22807")!;
+  const tube = { bodyDiameterIn: 0.63, labelHeightIn: 1.9, lidDiameterIn: null };
+
+  it("is unchecked until the needed measurements are entered", () => {
+    expect(containerLabelFit(wrap, undefined).checked).toBe(false);
+    expect(containerLabelFit(tin, tube).checked).toBe(false);
+  });
+
+  it("passes a tube wrap that goes around and fits the height", () => {
+    const fit = containerLabelFit(wrap, tube);
+    expect(fit.checked).toBe(true);
+    expect(fit.level === "ok" || fit.level === "info").toBe(true);
+  });
+
+  it("flags a label taller than the side as an error", () => {
+    const fit = containerLabelFit(tall, tube);
+    expect(fit.level).toBe("error");
+    expect(fit.notes[0].message).toMatch(/taller than the side/);
+  });
+
+  it("warns when a wrap leaves a gap, and when a jar label overlaps itself", () => {
+    expect(containerLabelFit(wrap, { ...tube, bodyDiameterIn: 0.8 }).notes.some((note) => note.level === "warn" && /gap/.test(note.message))).toBe(true);
+    const jar = AVERY_LAYOUTS.find((layout) => layout.id === "5163-jar")!;
+    expect(containerLabelFit(jar, { bodyDiameterIn: 1, labelHeightIn: 2.5, lidDiameterIn: null }).level).toBe("warn");
+  });
+
+  it("checks a round label against the lid", () => {
+    expect(containerLabelFit(tin, { bodyDiameterIn: null, labelHeightIn: null, lidDiameterIn: 1.9 }).level).toBe("error");
+    expect(containerLabelFit(tin, { bodyDiameterIn: null, labelHeightIn: null, lidDiameterIn: 2.6 }).notes[0].level).toBe("info");
+    expect(containerLabelFit(tin, { bodyDiameterIn: null, labelHeightIn: null, lidDiameterIn: 2.05 }).level).toBe("ok");
+  });
+
+  it("formats lengths in the owner's units", () => {
+    const fit = containerLabelFit(tall, tube, (inches) => `${Math.round(inches * 25.4)} mm`);
+    expect(fit.notes[0].message).toMatch(/6 mm taller/);
   });
 });

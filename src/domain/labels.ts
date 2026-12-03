@@ -1,3 +1,5 @@
+import type { ContainerDimensions } from "../types";
+
 export const BRAND_NAME = "Holly North Fork Balm & Body";
 export const MAKER_LINE = "Made by Holly, Deming, WA, USA";
 
@@ -329,4 +331,88 @@ export function labelCopy(productType: "lip" | "bodyLotion", directions?: string
     directions: directions?.trim() || defaultDirections(productType),
     warnings: warnings?.trim() || defaultWarnings(productType),
   };
+}
+
+export type FitLevel = "ok" | "info" | "warn" | "error";
+
+export interface ContainerFitNote {
+  level: FitLevel;
+  message: string;
+}
+
+export interface ContainerFit {
+  /** False when the container has none of the measurements this label needs. */
+  checked: boolean;
+  /** Worst level among the notes, "ok" when every check passed. */
+  level: FitLevel;
+  notes: ContainerFitNote[];
+}
+
+const RANK: Record<FitLevel, number> = { ok: 0, info: 1, warn: 2, error: 3 };
+/** Measuring with a ruler or a paper strip is good to about this much. */
+const TOLERANCE_IN = 0.03;
+
+function measured(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+/**
+ * Will this sheet's label fit this container? Round labels go on a lid; rectangles go on the side.
+ * A tube label is meant to wrap all the way around; a jar label may cover part of the side.
+ * `length` formats inches for the message, so the owner sees their own units.
+ */
+export function containerLabelFit(
+  layout: Pick<AveryLayout, "shape" | "template" | "widthIn" | "heightIn">,
+  dimensions: ContainerDimensions | null | undefined,
+  length: (inches: number) => string = (inches) => `${Math.round(inches * 100) / 100} in`,
+): ContainerFit {
+  const notes: ContainerFitNote[] = [];
+  let checked = false;
+  if (layout.shape === "round") {
+    const lid = dimensions?.lidDiameterIn;
+    const diameter = Math.min(layout.widthIn, layout.heightIn);
+    if (measured(lid)) {
+      checked = true;
+      if (diameter > lid + TOLERANCE_IN) {
+        notes.push({ level: "error", message: `This label is ${length(diameter - lid)} wider than the lid, so it will hang over the edge.` });
+      } else if (lid - diameter > 0.25) {
+        notes.push({ level: "info", message: `This label leaves ${length((lid - diameter) / 2)} of bare lid around it.` });
+      }
+    }
+  } else {
+    const height = dimensions?.labelHeightIn;
+    const diameter = dimensions?.bodyDiameterIn;
+    if (measured(height)) {
+      checked = true;
+      if (layout.heightIn > height + TOLERANCE_IN) {
+        notes.push({
+          level: "error",
+          message: `This label is ${length(layout.heightIn - height)} taller than the side it goes on, so it will run onto the cap or base.`,
+        });
+      } else if (height - layout.heightIn > 0.4) {
+        notes.push({ level: "info", message: `This label leaves ${length(height - layout.heightIn)} of the side bare.` });
+      }
+    }
+    if (measured(diameter)) {
+      checked = true;
+      const around = Math.PI * diameter;
+      const extra = layout.widthIn - around;
+      if (layout.template === "tube") {
+        if (extra < -TOLERANCE_IN) {
+          notes.push({ level: "warn", message: `This wrap does not reach all the way around: it leaves a ${length(-extra)} gap.` });
+        } else if (extra > 0.5) {
+          notes.push({ level: "info", message: `This wrap overlaps itself by ${length(extra)}. That is fine; the end covers the start.` });
+        }
+      } else if (extra > TOLERANCE_IN) {
+        notes.push({ level: "warn", message: `This label is ${length(extra)} longer than the way around the jar, so its ends will overlap.` });
+      }
+    }
+  }
+  const level = notes.reduce<FitLevel>((worst, note) => (RANK[note.level] > RANK[worst] ? note.level : worst), "ok");
+  return { checked, level, notes };
+}
+
+/** What measurements a label of this shape needs, in words, for the "not measured" hint. */
+export function neededMeasurements(layout: Pick<AveryLayout, "shape">): string {
+  return layout.shape === "round" ? "the lid diameter" : "the body diameter and the height a label can cover";
 }

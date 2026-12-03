@@ -10,7 +10,9 @@ import {
   MAX_TEXT_SCALE,
   MIN_INGREDIENT_PT,
   baseSizes,
+  containerLabelFit,
   customLayoutFor,
+  neededMeasurements,
   labelCopy,
   largestFittingScale,
   layoutById,
@@ -19,10 +21,12 @@ import {
   safePaddingIn,
   suggestTemplate,
   type AveryLayout,
+  type ContainerFit,
   type LabelTemplate,
 } from "../domain/labels";
-import { netWeightLabel } from "../domain/units";
-import type { FormulaVersion, Ingredient, WaterInciName } from "../types";
+import { formatLength, netWeightLabel } from "../domain/units";
+import { useStore } from "../state/Store";
+import type { Container, FormulaVersion, Ingredient, WaterInciName } from "../types";
 import { Modal } from "./bits";
 
 const TEMPLATES: { id: LabelTemplate; label: string }[] = [
@@ -82,6 +86,7 @@ export function LabelDialog({
   madeDate,
   bestBy,
   containerType,
+  container,
   onClose,
 }: {
   version: FormulaVersion;
@@ -93,8 +98,16 @@ export function LabelDialog({
   madeDate?: string;
   bestBy?: string;
   containerType?: string;
+  /** The container being labeled. Its measurements, when entered, are checked against each sheet. */
+  container?: Container;
   onClose: () => void;
 }) {
+  const { state } = useStore();
+  const system = state.settings.unitSystem;
+  // Read the latest measurements, so a change in the catalog shows up without reopening the dialog.
+  const measuredContainer = container ? (state.containers.find((item) => item.id === container.id) ?? container) : undefined;
+  const length = (inches: number) => formatLength(inches, system);
+  const fitFor = (candidate: AveryLayout) => containerLabelFit(candidate, measuredContainer?.dimensions, length);
   const suggested = suggestTemplate(containerType, netGrams);
   const [template, setTemplate] = useState<LabelTemplate>(suggested.template);
   const [layoutId, setLayoutId] = useState(suggested.layoutId);
@@ -102,6 +115,7 @@ export function LabelDialog({
   const builtIn = layoutsFor(template);
   const layout = layoutId === CUSTOM_LAYOUT_ID ? custom : (builtIn.find((item) => item.id === layoutId) ?? builtIn[0] ?? layoutById(layoutId));
   const problems = layoutProblems(layout);
+  const containerFit = fitFor(layout);
 
   const [lot, setLot] = useState(lotCode.trim() || nextBatchLotCode([], version.productType));
   const [made, setMade] = useState(madeDate || todayISO());
@@ -225,6 +239,7 @@ export function LabelDialog({
             {builtIn.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name} — {item.detail}
+                {fitTag(fitFor(item))}
               </option>
             ))}
             <option value={CUSTOM_LAYOUT_ID}>Custom sheet — enter the measurements</option>
@@ -240,6 +255,7 @@ export function LabelDialog({
         </p>
 
         {layout.id === CUSTOM_LAYOUT_ID ? <CustomSheetFields layout={custom} onChange={updateCustom} /> : null}
+        {measuredContainer ? <ContainerFitBanner container={measuredContainer} layout={layout} fit={containerFit} length={length} /> : null}
         {problems.length ? (
           <div className="banner danger">
             {problems.map((problem) => (
@@ -325,6 +341,48 @@ export function LabelDialog({
       <LabelMeasure layout={layout} content={content} mode={mode} />
       {createPortal(<div className="print-root">{printable ? renderSheet(true) : null}</div>, document.body)}
     </Modal>
+  );
+}
+
+function fitTag(fit: ContainerFit): string {
+  if (!fit.checked) return "";
+  if (fit.level === "error") return " · won't fit";
+  if (fit.level === "warn") return " · check fit";
+  return " · fits";
+}
+
+function ContainerFitBanner({
+  container,
+  layout,
+  fit,
+  length,
+}: {
+  container: Container;
+  layout: AveryLayout;
+  fit: ContainerFit;
+  length: (inches: number) => string;
+}) {
+  if (!fit.checked) {
+    return (
+      <p className="muted" data-testid="container-fit">
+        To check this sheet fits {container.name}, add {neededMeasurements(layout)} under Inventory → Catalog.
+      </p>
+    );
+  }
+  const size = layout.shape === "round" ? `${length(layout.widthIn)} round` : `${length(layout.widthIn)} × ${length(layout.heightIn)}`;
+  const tone = fit.level === "error" ? "banner danger" : fit.level === "warn" ? "banner" : "banner ok";
+  return (
+    <div className={tone} data-testid="container-fit">
+      <p>
+        <b>
+          {fit.level === "error" ? "Won't fit" : fit.level === "warn" ? "Check the fit" : "Fits"} {container.name}
+        </b>{" "}
+        ({size} label).
+      </p>
+      {fit.notes.map((note) => (
+        <p key={note.message}>{note.message}</p>
+      ))}
+    </div>
   );
 }
 

@@ -8,7 +8,21 @@ import {
 } from "../domain/catalog";
 import { categoryLabel, daysUntil, formatDay, money, todayISO, uid } from "../domain/format";
 import { UNKNOWN_SUPPLIER_ID, unknownSupplier } from "../domain/suppliers";
-import { defaultEntryUnit, densityGPerMl, displayToGrams, formatBench, formatMass, formatQuantity, gramsToDisplay, unitLabel, unitsFor } from "../domain/units";
+import {
+  defaultEntryUnit,
+  densityGPerMl,
+  displayToGrams,
+  formatBench,
+  formatLength,
+  formatMass,
+  formatQuantity,
+  gramsToDisplay,
+  inchesToLength,
+  lengthToInches,
+  lengthUnit,
+  unitLabel,
+  unitsFor,
+} from "../domain/units";
 import { useStore } from "../state/Store";
 import { isExpiredOn } from "../domain/batch";
 import { compareContainerPacks, comparePacks, containerStockStatus, stockStatus } from "../domain/stock";
@@ -19,7 +33,7 @@ import { CatalogUpdateBanner, LoadBundledCatalogButton, SourcingImportButton } f
 import { SuppliersDialog } from "../ui/SuppliersDialog";
 import type { InventorySegment } from "../ui/router";
 import { navigate } from "../ui/router";
-import type { BulkPrice, CompletedBatch, Container, ContainerPurchaseOption, Ingredient, MeasureUnit, Phase, PurchaseOption, Supplier } from "../types";
+import type { BulkPrice, CompletedBatch, Container, ContainerDimensions, ContainerPurchaseOption, Ingredient, MeasureUnit, Phase, PurchaseOption, Supplier } from "../types";
 
 const CATEGORIES = ["wax", "butter", "carrier_oil", "emulsifier", "preservative", "water", "antioxidant", "essential_oil", "hydrosol", "additive"];
 
@@ -544,6 +558,7 @@ function FinishedGoods() {
           madeDate={labelFor.madeDate}
           bestBy={labelFor.expirationDate}
           containerType={state.containers.find((item) => item.id === labelFor.containerId)?.type}
+          container={state.containers.find((item) => item.id === labelFor.containerId)}
           waterName={state.settings.waterInciName}
           showCommonNames={state.settings.showCommonNames}
           onClose={() => setLabelFor(null)}
@@ -730,11 +745,100 @@ function ContainerEditor({ container, system }: { container: Container; system: 
           onChange={(value) => patch({ ...container, approxFillG: displayToGrams(value, system === "imperial" ? "oz" : "g") })}
         />
       </div>
+      <ContainerMeasurements container={container} system={system} onChange={(dimensions) => patch({ ...container, dimensions })} />
       <ContainerPurchaseOptions container={container} />
       <p className="muted">
         {effectiveUnitCost(container) == null ? "Add a pack with a count and price." : `${money(effectiveUnitCost(container) ?? 0, 3)} each from the cheapest pack.`}
       </p>
     </div>
+  );
+}
+
+const NO_DIMENSIONS: ContainerDimensions = { bodyDiameterIn: null, labelHeightIn: null, lidDiameterIn: null };
+
+/** Where labels go on this container. The print dialog checks every sheet against these. */
+function ContainerMeasurements({
+  container,
+  system,
+  onChange,
+}: {
+  container: Container;
+  system: ReturnType<typeof useStore>["state"]["settings"]["unitSystem"];
+  onChange: (dimensions: ContainerDimensions) => void;
+}) {
+  const dims = container.dimensions ?? NO_DIMENSIONS;
+  const unit = lengthUnit(system);
+  const set = (patch: Partial<ContainerDimensions>) => onChange({ ...dims, ...patch });
+  const around = dims.bodyDiameterIn != null ? dims.bodyDiameterIn * Math.PI : null;
+  return (
+    <div className="card stack" data-testid="container-measurements">
+      <h4>Measurements for labels</h4>
+      <p className="muted">
+        Measure an empty container. For the way around, wrap a strip of paper around the body, mark where it meets itself, and measure the strip. Side height is the
+        straight part a label can cover, between the cap or shoulder and the base.
+      </p>
+      <div className="fields cols-2">
+        <LengthField
+          label={`Way around (${unit})`}
+          inches={around}
+          system={system}
+          onChange={(inches) => set({ bodyDiameterIn: inches == null ? null : inches / Math.PI })}
+          hint={dims.bodyDiameterIn != null ? `Diameter ${formatLength(dims.bodyDiameterIn, system)}` : undefined}
+        />
+        <LengthField label={`Body diameter (${unit})`} inches={dims.bodyDiameterIn} system={system} onChange={(inches) => set({ bodyDiameterIn: inches })} />
+        <LengthField label={`Side height for labels (${unit})`} inches={dims.labelHeightIn} system={system} onChange={(inches) => set({ labelHeightIn: inches })} />
+        <LengthField
+          label={`Lid diameter (${unit})`}
+          inches={dims.lidDiameterIn}
+          system={system}
+          onChange={(inches) => set({ lidDiameterIn: inches })}
+          hint="Only for a label on the lid, like a tin."
+        />
+      </div>
+    </div>
+  );
+}
+
+/** A length typed in mm or inches and stored in inches. Keeps what is typed while the field has focus. */
+function LengthField({
+  label,
+  inches,
+  system,
+  onChange,
+  hint,
+}: {
+  label: string;
+  inches: number | null;
+  system: ReturnType<typeof useStore>["state"]["settings"]["unitSystem"];
+  onChange: (inches: number | null) => void;
+  hint?: string;
+}) {
+  const shown = inches == null ? "" : String(Math.round(inchesToLength(inches, system) * (system === "metric" ? 10 : 1000)) / (system === "metric" ? 10 : 1000));
+  const [text, setText] = useState(shown);
+  const [editing, setEditing] = useState(false);
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step={system === "metric" ? "0.5" : "0.01"}
+        placeholder="Not measured"
+        value={editing ? text : shown}
+        onFocus={() => {
+          setText(shown);
+          setEditing(true);
+        }}
+        onBlur={() => setEditing(false)}
+        onChange={(event) => {
+          setText(event.target.value);
+          const value = Number(event.target.value);
+          onChange(event.target.value === "" || !Number.isFinite(value) || value <= 0 ? null : lengthToInches(value, system));
+        }}
+      />
+      {hint ? <small>{hint}</small> : null}
+    </label>
   );
 }
 

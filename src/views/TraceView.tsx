@@ -157,6 +157,7 @@ export function TraceView({ kind, id }: { kind?: "batch" | "ingredient" | "conta
           madeDate={labelBatch.madeDate}
           bestBy={labelBatch.expirationDate}
           containerType={state.containers.find((item) => item.id === labelBatch.containerId)?.type}
+          container={state.containers.find((item) => item.id === labelBatch.containerId)}
           waterName={state.settings.waterInciName}
           showCommonNames={state.settings.showCommonNames}
           onClose={() => setLabelId(null)}
