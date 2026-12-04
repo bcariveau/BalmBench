@@ -112,6 +112,16 @@ export interface ContainerPurchaseOption {
   notes: string;
 }
 
+/** Measurements of the empty container where labels go, in inches. Null when not measured. */
+export interface ContainerDimensions {
+  /** Outside diameter of the body a side label wraps around. */
+  bodyDiameterIn: number | null;
+  /** Straight height a side label can cover, between the cap or shoulder and the base. */
+  labelHeightIn: number | null;
+  /** Diameter of the flat lid face, for a lid label. */
+  lidDiameterIn: number | null;
+}
+
 export interface Container {
   id: string;
   name: string;
@@ -123,6 +133,8 @@ export interface Container {
   bulk: BulkPrice;
   purchaseOptions: ContainerPurchaseOption[];
   reorderThresholdUnits: number;
+  /** Optional. Lets the label dialog warn when a sheet will not fit this container. */
+  dimensions?: ContainerDimensions;
 }
 
 export interface FormulaIngredient {

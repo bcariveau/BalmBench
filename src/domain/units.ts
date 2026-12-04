@@ -148,3 +148,27 @@ export function inferEntry(packLabel: string, packSizeG: number): { amount: numb
   }
   return { amount: round(size, 3), unit: "g" };
 }
+
+export const MM_PER_IN = 25.4;
+
+/** A small length for labels and containers: millimeters in metric, inches in imperial. */
+export function formatLength(inches: number, system: UnitSystem): string {
+  const value = Number.isFinite(inches) ? inches : 0;
+  if (system === "metric") {
+    const mm = value * MM_PER_IN;
+    return `${mm < 10 ? round(mm, 1) : Math.round(mm)} mm`;
+  }
+  return `${round(value, 2)} in`;
+}
+
+export function lengthUnit(system: UnitSystem): "mm" | "in" {
+  return system === "metric" ? "mm" : "in";
+}
+
+export function lengthToInches(value: number, system: UnitSystem): number {
+  return system === "metric" ? value / MM_PER_IN : value;
+}
+
+export function inchesToLength(inches: number, system: UnitSystem): number {
+  return system === "metric" ? inches * MM_PER_IN : inches;
+}

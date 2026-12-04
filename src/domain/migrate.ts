@@ -5,6 +5,7 @@ import type {
   CompletedBatch,
   Container,
   ContainerLot,
+  ContainerDimensions,
   ContainerPurchaseOption,
   Formula,
   FormulaVersion,
@@ -281,6 +282,20 @@ function migrateContainerOption(raw: unknown, index: number, containerId: string
   };
 }
 
+function positiveOrNull(value: unknown): number | null {
+  const n = num(value, Number.NaN);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function migrateDimensions(raw: unknown): ContainerDimensions | undefined {
+  if (!isRecord(raw)) return undefined;
+  return {
+    bodyDiameterIn: positiveOrNull(raw.bodyDiameterIn),
+    labelHeightIn: positiveOrNull(raw.labelHeightIn),
+    lidDiameterIn: positiveOrNull(raw.lidDiameterIn),
+  };
+}
+
 function migrateContainer(raw: unknown, suppliers: Supplier[]): Container | null {
   if (!isRecord(raw) || !str(raw.id)) return null;
   const container = raw as unknown as Container;
@@ -300,6 +315,7 @@ function migrateContainer(raw: unknown, suppliers: Supplier[]): Container | null
     bulk,
     purchaseOptions: options,
     reorderThresholdUnits: num(raw.reorderThresholdUnits),
+    dimensions: migrateDimensions(raw.dimensions),
   };
 }
 

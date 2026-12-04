@@ -441,6 +441,7 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
           showCommonNames={state.settings.showCommonNames}
           netGrams={state.containers.find((item) => item.id === (batch ?? formula.preferredBatch).containerId)?.approxFillG || shown.batchSizeDefaultG}
           containerType={state.containers.find((item) => item.id === (batch ?? formula.preferredBatch).containerId)?.type}
+          container={state.containers.find((item) => item.id === (batch ?? formula.preferredBatch).containerId)}
           onClose={() => setLabelsOpen(false)}
         />
       ) : null}
