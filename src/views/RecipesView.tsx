@@ -11,8 +11,9 @@ import { useStore } from "../state/Store";
 import { Badge, NamePicker, useNarrow } from "../ui/bits";
 import { InciDialog } from "../ui/InciDialog";
 import { LabelDialog } from "../ui/LabelDialog";
+import { RecipeImage, RecipeLibraryPanel, RecipeSources, StepList } from "../ui/RecipeArt";
 import { navigate } from "../ui/router";
-import type { FormulaVersion, Phase, PhWindow, PreferredBatch, ProductType } from "../types";
+import type { FormulaVersion, Phase, PhWindow, PreferredBatch, ProductType, RecipeSource } from "../types";
 
 const PHASES: Phase[] = ["water", "oil", "cool_down"];
 const TEMP_KEYS = [
@@ -100,7 +101,13 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
             const preview = item.draft ?? version;
             return (
               <button key={item.id} type="button" className="choice" onClick={() => navigate(`/recipes/${item.id}`)}>
-                <strong>{preview?.name ?? item.id}</strong>
+                <span className="recipe-choice">
+                  <RecipeImage image={item.image} name={preview?.name ?? item.id} className="recipe-thumb" />
+                  <span className="recipe-choice-text">
+                    <strong>{preview?.name ?? item.id}</strong>
+                    {item.summary ? <span className="muted">{item.summary}</span> : null}
+                  </span>
+                </span>
                 <span className="cluster">
                   <Badge tone={preview?.productType === "lip" ? "clay" : "sage"}>{preview ? productLabel(preview.productType) : "Draft"}</Badge>
                   <Badge>{version?.versionLabel ?? "draft"}</Badge>
@@ -109,6 +116,7 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
             );
           })}
         </div>
+        <RecipeLibraryPanel />
       </section>
     );
   }
@@ -177,7 +185,13 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
                 aria-current={item.id === formula.id}
                 onClick={() => navigate(`/recipes/${item.id}`)}
               >
-                <strong>{preview?.name ?? item.id}</strong>
+                <span className="recipe-choice">
+                  <RecipeImage image={item.image} name={preview?.name ?? item.id} className="recipe-thumb" />
+                  <span className="recipe-choice-text">
+                    <strong>{preview?.name ?? item.id}</strong>
+                    {item.summary ? <span className="muted">{item.summary}</span> : null}
+                  </span>
+                </span>
                 <span className="cluster">
                   <Badge tone={preview?.productType === "lip" ? "clay" : "sage"}>{preview ? productLabel(preview.productType) : "Draft"}</Badge>
                   <Badge>{version?.versionLabel ?? "draft"}</Badge>
@@ -186,10 +200,13 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
               </button>
             );
           })}
+          <RecipeLibraryPanel />
         </div> : null}
         {showDetail && shown && formula ? (
           <div className="stack">
             <article className="card stack">
+              <RecipeImage image={formula.image} name={shown.name} />
+              {formula.summary ? <p className="lede recipe-summary">{formula.summary}</p> : null}
               <div className="split">
                 <div>
                   {narrow ? null : <h2 data-testid="recipe-title">{shown.name}</h2>}
@@ -329,7 +346,14 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
             {editing && formula.draft ? (
               <Editor draft={formula.draft} patchDraft={patchDraft} containers={state.containers} ingredients={state.ingredients} system={state.settings.unitSystem} />
             ) : selected ? (
-              <RecipeRead version={selected} ingredients={state.ingredients} containers={state.containers} system={state.settings.unitSystem} batch={batch ?? formula.preferredBatch} />
+              <RecipeRead
+                version={selected}
+                ingredients={state.ingredients}
+                containers={state.containers}
+                system={state.settings.unitSystem}
+                batch={batch ?? formula.preferredBatch}
+                sources={formula.sources}
+              />
             ) : null}
 
             <details className="more-menu card">
@@ -470,7 +494,9 @@ function RecipeRead({
   containers,
   system,
   batch,
+  sources,
 }: {
+  sources?: RecipeSource[];
   version: FormulaVersion;
   ingredients: ReturnType<typeof createSeedState>["ingredients"];
   containers: ReturnType<typeof createSeedState>["containers"];
@@ -519,12 +545,15 @@ function RecipeRead({
           );
         })}
       </div>
-      <ol>
-        {version.steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      {version.notes ? <p>{version.notes}</p> : null}
+      <h3>How to make it</h3>
+      <StepList steps={version.steps} />
+      {version.notes ? (
+        <div className="recipe-notes">
+          <h3>Notes</h3>
+          <p>{version.notes}</p>
+        </div>
+      ) : null}
+      <RecipeSources sources={sources} />
     </article>
   );
 }

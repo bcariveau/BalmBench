@@ -1,5 +1,5 @@
 {
-  "generatedDate": "2026-12-02",
+  "generatedDate": "2026-12-06",
   "suppliers": [
     {
       "id": "bramble-berry",
@@ -40,6 +40,14 @@
       "freeShippingThresholdUSD": 275.0,
       "notes": "Free UPS Ground on continental U.S. orders with a $275+ product subtotal (after discounts); applied automatically at checkout, no code needed. Below $275, UPS Ground is calculated at checkout by weight and destination — no published flat rate. Freight/pallet shipments and some oversized items are excluded. Deming, WA 98244 is in the continental U.S.",
       "sourceUrl": "https://www.sks-bottle.com/info/free_shipping.html"
+    },
+    {
+      "id": "walmart",
+      "name": "Walmart (in store)",
+      "flatShippingUSD": 0,
+      "freeShippingThresholdUSD": null,
+      "notes": "Everyday grocery item bought in store, so there is no shipping. Price is the Great Value 1 gallon jug listed on walmart.com on 2026-12-06; stores can differ.",
+      "sourceUrl": "https://www.walmart.com/ip/10315382"
     }
   ],
   "materials": [
@@ -1469,8 +1477,27 @@
       "inci": "Aqua",
       "shelfLifeMonths": 24,
       "shelfLifeEstimated": true,
-      "packs": [],
-      "notes": "Grocery/pharmacy item, not sold as a specialty raw material by the five named suppliers. No specialty pack quotes."
+      "packs": [
+        {
+          "supplierId": "walmart",
+          "sizeValue": 128,
+          "sizeUnit": "fl oz",
+          "priceUSD": 1.37,
+          "url": "https://www.walmart.com/ip/10315382",
+          "checkedDate": "2026-12-06",
+          "notes": "Great Value Distilled Water, 1 gallon jug."
+        },
+        {
+          "supplierId": "walmart",
+          "sizeValue": 768,
+          "sizeUnit": "fl oz",
+          "priceUSD": 8.22,
+          "url": "https://www.walmart.com/ip/14789607430",
+          "checkedDate": "2026-12-06",
+          "notes": "Great Value Distilled Water, 6 x 1 gallon."
+        }
+      ],
+      "notes": "Grocery item, not sold by the specialty suppliers. Priced from Walmart's Great Value gallon jugs; any steam-distilled water works."
     },
     {
       "materialName": "Vitamin E Mixed Tocopherols T-50",
@@ -2424,7 +2451,6 @@
   ],
   "gaps": [
     "Geogard ECT / Preservative Eco: no live pack found at Bramble Berry, Bulk Apothecary, Wholesale Supplies Plus, or Mountain Rose Herbs on 2026-12-02.",
-    "Distilled water: not sold as a specialty raw material by the five named suppliers; grocery/retail only.",
     "Olivem 1000 and Ritamulse SCG: pack prices verified only at Wholesale Supplies Plus.",
     "Optiphen Plus: branded packs verified only at Bramble Berry.",
     "Vitamin E T-50: Bramble Berry and Bulk Apothecary listings are tocopheryl acetate (omitted). Mountain Rose Herbs sells mixed tocopherols but does not label the concentration as T-50.",

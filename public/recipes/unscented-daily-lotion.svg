@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-label="Daily lotion jar with water droplets">
+<title>Daily lotion jar with water droplets</title>
+<rect width="480" height="320" rx="28" fill="#F4EAD8"/>
+  <circle cx="240" cy="168" r="122" fill="#D4BC96" opacity="0.45"/>
+  <ellipse cx="240" cy="276" rx="150" ry="14" fill="#3E5646" opacity="0.12"/><path d="M112 159.6 C128.8 181.2 126.4 198 112 198 C97.6 198 95.2 181.2 112 159.6 Z" fill="#BFD3CF" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M142 197.3 C153.9 212.6 152.2 224.5 142 224.5 C131.8 224.5 130.1 212.6 142 197.3 Z" fill="#BFD3CF" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M106 216.6 C115.8 229.2 114.4 239 106 239 C97.6 239 96.2 229.2 106 216.6 Z" fill="#BFD3CF" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g><rect x="162" y="132" width="156" height="134" rx="20" fill="#FBF6EC" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="162" y="168" width="156" height="62" fill="#D4BC96" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M220 198 L232.8 181 L239.2 188 L246.4 178 L260 198 Z" fill="#3E5646"/>
+  <path d="M243.2 182 L246.4 178 L249.6 182 Z" fill="#FBF6EC"/>
+  <rect x="210" y="206" width="60" height="5" rx="2.5" fill="#3E5646"/>
+  <rect x="218" y="216" width="44" height="4" rx="2" fill="#3E5646" opacity="0.6"/>
+    <rect x="156" y="102" width="168" height="38" rx="10" fill="#5C7364" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M176 112 V130 M196 112 V130 M216 112 V130 M236 112 V130 M256 112 V130 M276 112 V130 M296 112 V130 M316 112 V130" stroke="#3E5646" stroke-width="2" opacity="0.35"/>
+    </g><path d="M362 169.6 C378.8 191.2 376.4 208 362 208 C347.6 208 345.2 191.2 362 169.6 Z" fill="#BFD3CF" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M392 207.3 C403.9 222.6 402.2 234.5 392 234.5 C381.8 234.5 380.1 222.6 392 207.3 Z" fill="#BFD3CF" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M356 226.6 C365.8 239.2 364.4 249 356 249 C347.6 249 346.2 239.2 356 226.6 Z" fill="#BFD3CF" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

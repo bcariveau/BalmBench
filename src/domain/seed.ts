@@ -15,6 +15,7 @@ import type {
   Supplier,
 } from "../types";
 import packSizes from "../data/pack-sizes.json";
+import recipeLibrary from "../data/recipe-library.json";
 import { stamp } from "./format";
 import { applySourcingImport, parseSourcingFile } from "./sourcingImport";
 import { blankSupplier, supplierIdFromName, UNKNOWN_SUPPLIER_ID, unknownSupplier } from "./suppliers";
@@ -232,12 +233,14 @@ export function mapFormula(raw: RawFormula, createdAt: string): Formula {
     notes: raw.notes ?? "",
     inciMinorOrder: [],
   };
+  const art = (recipeLibrary.art as Record<string, { image: string; summary: string } | undefined>)[raw.id];
   return {
     id: raw.id,
     createdAt,
     versions: [version],
     draft: null,
     preferredBatch: preferredBatchFor(version),
+    ...(art ? { image: art.image, summary: art.summary } : {}),
   };
 }
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Date and store">
+<title>Date and store</title>
+<circle cx="48" cy="48" r="46" fill="#F4EAD8" stroke="#D4BC96" stroke-width="3"/>
+<path d="M26 30 H60 L72 44 L60 58 H26 Z" fill="#D4BC96" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <circle cx="62" cy="44" r="4" fill="#FBF6EC" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M32 40 H50 M32 48 H46" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M30 70 L40 78 L58 62" fill="none" stroke="#7E8F4E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

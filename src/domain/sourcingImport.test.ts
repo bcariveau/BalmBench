@@ -159,12 +159,13 @@ describe("sourcing import", () => {
       settings: defaultSettings("2026-12-02T00:00:00.000Z"),
     };
     const { state, preview } = applySourcingImport(bench, parsed.file);
-    expect(state.suppliers).toHaveLength(5);
+    expect(state.suppliers).toHaveLength(6);
     expect(state.ingredients).toHaveLength(18);
     expect(preview.materialsCreated).toBe(18);
     // Five packaging rows have no container on this empty bench, so they are reported, never turned into raw materials.
     expect(preview.unmatched.filter((row) => row.reason.startsWith("No container"))).toHaveLength(5);
-    expect(state.ingredients.reduce((sum, item) => sum + item.purchaseOptions.length, 0)).toBe(228);
+    expect(state.ingredients.reduce((sum, item) => sum + item.purchaseOptions.length, 0)).toBe(230);
+    expect(state.ingredients.find((item) => item.name === "Distilled Water")?.purchaseOptions.map((option) => option.supplierId)).toEqual(["walmart", "walmart"]);
     expect(preview.gaps.length).toBeGreaterThan(0);
     const wsp = state.suppliers.find((item) => item.id === "wholesale-supplies-plus");
     expect(wsp?.flatShippingUSD).toBe(8.95);

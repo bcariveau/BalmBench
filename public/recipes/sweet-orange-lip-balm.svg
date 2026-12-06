@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-label="Sweet orange lip balm tube with orange slices">
+<title>Sweet orange lip balm tube with orange slices</title>
+<rect width="480" height="320" rx="28" fill="#F4EAD8"/>
+  <circle cx="240" cy="168" r="122" fill="#D4BC96" opacity="0.45"/>
+  <ellipse cx="240" cy="276" rx="150" ry="14" fill="#3E5646" opacity="0.12"/><circle cx="118" cy="212" r="42" fill="#D9944F" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="118" cy="212" r="34" fill="#F0C27E" stroke="#FBF6EC" stroke-width="3"/>
+  <path d="M118 212 L151.0 212.0 M118 212 L141.3 235.3 M118 212 L118.0 245.0 M118 212 L94.7 235.3 M118 212 L85.0 212.0 M118 212 L94.7 188.7 M118 212 L118.0 179.0 M118 212 L141.3 188.7" stroke="#FBF6EC" stroke-width="3" stroke-linecap="round"/><circle cx="354" cy="230" r="34" fill="#D9944F" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="354" cy="230" r="26" fill="#F0C27E" stroke="#FBF6EC" stroke-width="3"/>
+  <path d="M354 230 L379.0 230.0 M354 230 L371.7 247.7 M354 230 L354.0 255.0 M354 230 L336.3 247.7 M354 230 L329.0 230.0 M354 230 L336.3 212.3 M354 230 L354.0 205.0 M354 230 L371.7 212.3" stroke="#FBF6EC" stroke-width="3" stroke-linecap="round"/><g transform="translate(372 180) rotate(-60)">
+  <path d="M0 0 C12 -12.8 28.799999999999997 -12.8 40 0 C28.799999999999997 12.8 12 12.8 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H34" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g><g>
+  <rect x="204" y="72" width="72" height="44" rx="10" fill="#5C7364" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="208" y="112" width="64" height="12" fill="#3E5646" opacity="0.25"/>
+  <rect x="204" y="112" width="72" height="156" rx="10" fill="#FBF6EC" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="204" y="150" width="72" height="74" fill="#D4BC96" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M222 182 L233.52 166.7 L239.28 173 L245.76 164 L258 182 Z" fill="#3E5646"/>
+  <path d="M242.88 167.6 L245.76 164 L248.64 167.6 Z" fill="#FBF6EC"/>
+  <rect x="218" y="196" width="44" height="5" rx="2.5" fill="#3E5646"/>
+  <rect x="224" y="207" width="32" height="4" rx="2" fill="#3E5646" opacity="0.6"/>
+  <rect x="204" y="250" width="72" height="18" rx="6" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

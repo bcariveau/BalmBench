@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Check pH">
+<title>Check pH</title>
+<circle cx="48" cy="48" r="46" fill="#F4EAD8" stroke="#D4BC96" stroke-width="3"/>
+<rect x="40" y="14" width="16" height="60" rx="4" fill="#FBF6EC" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <rect x="42" y="50" width="12" height="8" fill="#E2C27A"/>
+     <rect x="42" y="60" width="12" height="8" fill="#7E8F4E"/>
+     <text x="70" y="40" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#3E5646">pH</text>
+</svg>

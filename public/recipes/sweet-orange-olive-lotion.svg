@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-label="Lotion jar with an orange slice and an olive branch">
+<title>Lotion jar with an orange slice and an olive branch</title>
+<rect width="480" height="320" rx="28" fill="#F4EAD8"/>
+  <circle cx="240" cy="168" r="122" fill="#D4BC96" opacity="0.45"/>
+  <ellipse cx="240" cy="276" rx="150" ry="14" fill="#3E5646" opacity="0.12"/><g>
+  <path d="M40 112 Q80 92 132 100" fill="none" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="translate(60 104) rotate(-150)">
+  <path d="M0 0 C12 -12.8 28.799999999999997 -12.8 40 0 C28.799999999999997 12.8 12 12.8 0 0 Z" fill="#7E8F4E" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H34" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g><g transform="translate(84 99) rotate(-30)">
+  <path d="M0 0 C12 -12.8 28.799999999999997 -12.8 40 0 C28.799999999999997 12.8 12 12.8 0 0 Z" fill="#7E8F4E" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H34" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g><g transform="translate(110 99) rotate(-160)">
+  <path d="M0 0 C11.4 -12.16 27.36 -12.16 38 0 C27.36 12.16 11.4 12.16 0 0 Z" fill="#7E8F4E" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H32" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <ellipse cx="98" cy="118" rx="9" ry="12" fill="#7E8F4E" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="122" cy="114" rx="8" ry="11" fill="#3E5646" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  </g><g><rect x="162" y="132" width="156" height="134" rx="20" fill="#FBF6EC" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="162" y="168" width="156" height="62" fill="#D4BC96" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M220 198 L232.8 181 L239.2 188 L246.4 178 L260 198 Z" fill="#3E5646"/>
+  <path d="M243.2 182 L246.4 178 L249.6 182 Z" fill="#FBF6EC"/>
+  <rect x="210" y="206" width="60" height="5" rx="2.5" fill="#3E5646"/>
+  <rect x="218" y="216" width="44" height="4" rx="2" fill="#3E5646" opacity="0.6"/>
+    <rect x="156" y="102" width="168" height="38" rx="10" fill="#5C7364" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M176 112 V130 M196 112 V130 M216 112 V130 M236 112 V130 M256 112 V130 M276 112 V130 M296 112 V130 M316 112 V130" stroke="#3E5646" stroke-width="2" opacity="0.35"/>
+    </g><circle cx="366" cy="232" r="36" fill="#D9944F" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="366" cy="232" r="28" fill="#F0C27E" stroke="#FBF6EC" stroke-width="3"/>
+  <path d="M366 232 L393.0 232.0 M366 232 L385.1 251.1 M366 232 L366.0 259.0 M366 232 L346.9 251.1 M366 232 L339.0 232.0 M366 232 L346.9 212.9 M366 232 L366.0 205.0 M366 232 L385.1 212.9" stroke="#FBF6EC" stroke-width="3" stroke-linecap="round"/>
+</svg>
