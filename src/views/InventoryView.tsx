@@ -754,7 +754,7 @@ function ContainerEditor({ container, system }: { container: Container; system: 
   );
 }
 
-const NO_DIMENSIONS: ContainerDimensions = { bodyDiameterIn: null, labelHeightIn: null, lidDiameterIn: null };
+const NO_DIMENSIONS: ContainerDimensions = { bodyDiameterIn: null, labelHeightIn: null, lidDiameterIn: null, bottomDiameterIn: null };
 
 /** Where labels go on this container. The print dialog checks every sheet against these. */
 function ContainerMeasurements({
@@ -793,6 +793,13 @@ function ContainerMeasurements({
           system={system}
           onChange={(inches) => set({ lidDiameterIn: inches })}
           hint="Only for a label on the lid, like a tin."
+        />
+        <LengthField
+          label={`Bottom diameter (${unit})`}
+          inches={dims.bottomDiameterIn ?? null}
+          system={system}
+          onChange={(inches) => set({ bottomDiameterIn: inches })}
+          hint="Only if a second, ingredient label goes underneath."
         />
       </div>
     </div>

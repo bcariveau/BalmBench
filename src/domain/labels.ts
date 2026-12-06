@@ -365,10 +365,21 @@ export function containerLabelFit(
   layout: Pick<AveryLayout, "shape" | "template" | "widthIn" | "heightIn">,
   dimensions: ContainerDimensions | null | undefined,
   length: (inches: number) => string = (inches) => `${Math.round(inches * 100) / 100} in`,
+  placement: LabelPlacement = "front",
 ): ContainerFit {
   const notes: ContainerFitNote[] = [];
   let checked = false;
-  if (layout.shape === "round") {
+  if (placement === "bottom") {
+    const bottom = dimensions?.bottomDiameterIn;
+    if (measured(bottom)) {
+      checked = true;
+      // A rectangle fits on a round bottom when its diagonal does; a round label when its diameter does.
+      const span = layout.shape === "round" ? Math.min(layout.widthIn, layout.heightIn) : Math.hypot(layout.widthIn, layout.heightIn);
+      if (span > bottom + TOLERANCE_IN) {
+        notes.push({ level: "error", message: `This label is ${length(span - bottom)} too big for the bottom, so it will hang over the edge.` });
+      }
+    }
+  } else if (layout.shape === "round") {
     const lid = dimensions?.lidDiameterIn;
     const diameter = Math.min(layout.widthIn, layout.heightIn);
     if (measured(lid)) {
@@ -413,6 +424,20 @@ export function containerLabelFit(
 }
 
 /** What measurements a label of this shape needs, in words, for the "not measured" hint. */
-export function neededMeasurements(layout: Pick<AveryLayout, "shape">): string {
+export function neededMeasurements(layout: Pick<AveryLayout, "shape">, placement: LabelPlacement = "front"): string {
+  if (placement === "bottom") return "the bottom diameter";
   return layout.shape === "round" ? "the lid diameter" : "the body diameter and the height a label can cover";
+}
+
+/** The front label goes on the lid or side; a second, ingredient-only label goes underneath. */
+export type LabelPlacement = "front" | "bottom";
+
+/**
+ * Where a second, ingredient-only label can go on this kind of container, or null when there is nowhere:
+ * a lip tube has no flat face big enough, so its ingredients must fit on the wrap.
+ */
+export function secondLabelSpot(template: LabelTemplate): { place: string; pointer: string } | null {
+  if (template === "tin") return { place: "the bottom of the tin", pointer: "see bottom of tin." };
+  if (template === "jar") return { place: "the bottom of the jar", pointer: "see bottom of jar." };
+  return null;
 }

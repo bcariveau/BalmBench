@@ -120,6 +120,8 @@ export interface ContainerDimensions {
   labelHeightIn: number | null;
   /** Diameter of the flat lid face, for a lid label. */
   lidDiameterIn: number | null;
+  /** Diameter of the flat bottom, for an ingredient label underneath. Missing on older benches. */
+  bottomDiameterIn?: number | null;
 }
 
 export interface Container {
