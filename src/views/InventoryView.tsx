@@ -623,7 +623,7 @@ function Catalog() {
             <div key={item.id} className="inv-block">
               <button type="button" className="inv-row" aria-expanded={open} onClick={() => setOpenId(open ? null : item.id)}>
                 <span className="inv-name">{item.name || "New ingredient"}</span>
-                <span className="inv-qty">{cost == null ? "—" : `${money(cost, 4)}/g`}</span>
+                <span className="inv-qty">{unitPrice(cost, system)}</span>
                 <span className="inv-meta">
                   {pack ? packPhrase(pack.sizeValue, pack.sizeUnit) : "No purchase option"} · {supplier?.name || categoryLabel(item.category)}
                 </span>
@@ -715,7 +715,7 @@ function IngredientEditor({ ingredient, system }: { ingredient: Ingredient; syst
       <p className="muted">
         {effectiveCostPerG(ingredient) == null
           ? "Add a pack size and price."
-          : `${money(effectiveCostPerG(ingredient) ?? 0, 4)} per gram from the cheapest pack. Shortages use that price.`}
+          : `${unitPrice(effectiveCostPerG(ingredient), system)} from the cheapest pack. Shortages use that price.`}
       </p>
       <label className="field">
         <span>Notes</span>

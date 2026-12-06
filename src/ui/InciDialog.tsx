@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { buildInciItems, formatInciList, inciExportRule, inciLabelText, moveMinorOrder } from "../domain/inci";
 import { GRAMS_PER_OZ, gramsToOz, round } from "../domain/format";
 import type { FormulaVersion, Ingredient, WaterInciName } from "../types";
+import { useStore } from "../state/Store";
 import { copyText, Modal } from "./bits";
 
 export function InciDialog({
@@ -25,7 +26,8 @@ export function InciDialog({
 }) {
   const [water, setWater] = useState<WaterInciName>(waterName);
   const [commons, setCommons] = useState(showCommonNames);
-  const [unit, setUnit] = useState<"g" | "oz">("g");
+  const system = useStore().state.settings.unitSystem;
+  const [unit, setUnit] = useState<"g" | "oz">(system === "imperial" ? "oz" : "g");
   const [netGrams, setNetGrams] = useState(initialNetGrams && initialNetGrams > 0 ? initialNetGrams : 0);
   const [lot, setLot] = useState(lotCode);
   const shownWeight = unit === "oz" ? round(gramsToOz(netGrams), 2) : round(netGrams, 2);

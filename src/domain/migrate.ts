@@ -460,7 +460,9 @@ function migrateSettings(raw: LooseRecord | undefined, now: string): AppSettings
   return {
     ...base,
     theme: raw.theme === "dark" ? "dark" : "light",
-    unitSystem: unitSystemFrom(raw),
+    // Benches saved before the temperature setting existed switch once to US units (°F, oz), the new default.
+    unitSystem: raw.temperatureUnit === "C" || raw.temperatureUnit === "F" ? unitSystemFrom(raw) : "imperial",
+    temperatureUnit: raw.temperatureUnit === "C" ? "C" : "F",
     waterInciName: raw.waterInciName === "Water (Aqua)" ? "Water (Aqua)" : "Aqua",
     showCommonNames: Boolean(raw.showCommonNames),
     githubToken: str(raw.githubToken),
@@ -502,7 +504,7 @@ export function migrateBundle(raw: LooseBundle, now = new Date().toISOString()):
   containerLots: ContainerLot[];
   batches: CompletedBatch[];
   caveats: string[];
-  preferences: Pick<AppSettings, "theme" | "unitSystem" | "waterInciName" | "showCommonNames"> & { weightUnit: "g" | "oz" };
+  preferences: Pick<AppSettings, "theme" | "unitSystem" | "temperatureUnit" | "waterInciName" | "showCommonNames"> & { weightUnit: "g" | "oz" };
 } {
   const settings = migrateSettings(raw.preferences, str(raw.dataUpdatedAt, now));
   const suppliers = readSuppliers(raw.suppliers);
@@ -526,6 +528,7 @@ export function migrateBundle(raw: LooseBundle, now = new Date().toISOString()):
     preferences: {
       theme: settings.theme,
       unitSystem: settings.unitSystem,
+      temperatureUnit: settings.temperatureUnit,
       weightUnit: settings.unitSystem === "imperial" ? "oz" : "g",
       waterInciName: settings.waterInciName,
       showCommonNames: settings.showCommonNames,

@@ -316,9 +316,13 @@ export interface CompletedBatch {
   createdAt: string;
 }
 
+export type TemperatureUnit = "F" | "C";
+
 export interface AppSettings {
   theme: ThemeMode;
   unitSystem: UnitSystem;
+  /** How temperatures read everywhere. Recipes always store °C; this only changes the display. */
+  temperatureUnit: TemperatureUnit;
   waterInciName: WaterInciName;
   showCommonNames: boolean;
   githubToken: string;

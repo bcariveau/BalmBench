@@ -40,13 +40,30 @@ function wholeF(c: number): number {
   return Math.round((c * 9) / 5 + 32);
 }
 
-export function formatTempParts(range?: { min?: number; max?: number } | null): { celsius: string; fahrenheit: string } | null {
-  const min = range?.min;
-  const max = range?.max;
-  if (min == null && max == null) return null;
-  if (min != null && max != null) return { celsius: `${min}–${max}°C`, fahrenheit: `${wholeF(min)}–${wholeF(max)}°F` };
-  if (max != null) return { celsius: `≤ ${max}°C`, fahrenheit: `≤ ${wholeF(max)}°F` };
-  return { celsius: `≥ ${min}°C`, fahrenheit: `≥ ${wholeF(min ?? 0)}°F` };
+export type TempUnit = "F" | "C";
+
+/** A stored °C value in the chosen unit: whole degrees F, or °C as stored. */
+export function tempIn(c: number, unit: TempUnit): number {
+  return unit === "F" ? wholeF(c) : round(c, 1);
+}
+
+/** A typed temperature back to °C for storage. */
+export function tempToC(value: number, unit: TempUnit): number {
+  return unit === "F" ? round(((value - 32) * 5) / 9, 1) : value;
+}
+
+function rangeText(range: { min?: number; max?: number }, unit: TempUnit): string {
+  const sign = unit === "F" ? "°F" : "°C";
+  const { min, max } = range;
+  if (min != null && max != null) return `${tempIn(min, unit)}–${tempIn(max, unit)}${sign}`;
+  if (max != null) return `≤ ${tempIn(max, unit)}${sign}`;
+  return `≥ ${tempIn(min ?? 0, unit)}${sign}`;
+}
+
+/** The range in the chosen unit, and the other unit as a smaller reminder. */
+export function formatTempParts(range: { min?: number; max?: number } | null | undefined, unit: TempUnit = "F"): { primary: string; secondary: string } | null {
+  if (range?.min == null && range?.max == null) return null;
+  return { primary: rangeText(range, unit), secondary: rangeText(range, unit === "F" ? "C" : "F") };
 }
 
 export function money(n: number, digits = 2): string {
@@ -63,17 +80,9 @@ export function cToF(c: number): number {
   return round((c * 9) / 5 + 32, 1);
 }
 
-export function formatTempC(c: number): string {
-  return `${round(c, 1)}°C (${cToF(c)}°F)`;
-}
-
-export function formatTempRange(range?: { min?: number; max?: number } | null): string {
-  const min = range?.min;
-  const max = range?.max;
-  if (min == null && max == null) return "—";
-  if (min != null && max != null) return `${min}–${max}°C (${wholeF(min)}–${wholeF(max)}°F)`;
-  if (max != null) return `≤ ${max}°C (≤ ${wholeF(max)}°F)`;
-  return `≥ ${min}°C (≥ ${wholeF(min ?? 0)}°F)`;
+export function formatTempRange(range: { min?: number; max?: number } | null | undefined, unit: TempUnit = "F"): string {
+  if (range?.min == null && range?.max == null) return "—";
+  return rangeText(range, unit);
 }
 
 export function formatDay(iso: string): string {

@@ -191,10 +191,23 @@ describe("v1 data migration", () => {
       preferences: { theme: "light", weightUnit: "g", waterInciName: "Aqua", showCommonNames: false },
     });
     expect(gist.schemaVersion).toBe(3);
-    expect(gist.preferences.unitSystem).toBe("metric");
+    // Saved before the temperature setting existed, so it switches once to the US defaults.
+    expect(gist.preferences.unitSystem).toBe("imperial");
+    expect(gist.preferences.temperatureUnit).toBe("F");
     expect(gist.ingredientLots[0].paidUsd).toBeCloseTo(5.28, 2);
     expect(gist.suppliers.some((item) => item.name === supplierName)).toBe(true);
     expect(gist.ingredients[0].purchaseOptions[0].priceUSD).toBeCloseTo(pack.priceUSD, 4);
+  });
+
+  it("keeps an explicit metric and °C choice once it has been saved", () => {
+    const state = createSeedState("2026-11-24T00:00:00.000Z");
+    expect(state.settings.unitSystem).toBe("imperial");
+    expect(state.settings.temperatureUnit).toBe("F");
+    state.settings.unitSystem = "metric";
+    state.settings.temperatureUnit = "C";
+    const again = migrateState(JSON.parse(JSON.stringify(state)));
+    expect(again.settings.unitSystem).toBe("metric");
+    expect(again.settings.temperatureUnit).toBe("C");
   });
 
   it("leaves a current state intact and keeps a v2 bulk price's cost", () => {
