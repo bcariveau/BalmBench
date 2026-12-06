@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Let it set">
+<title>Let it set</title>
+<circle cx="48" cy="48" r="46" fill="#F4EAD8" stroke="#D4BC96" stroke-width="3"/>
+<rect x="18" y="52" width="28" height="26" rx="4" fill="#FBF6EC" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <ellipse cx="32" cy="52" rx="14" ry="4" fill="#E2C27A" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <circle cx="64" cy="40" r="16" fill="#FBF6EC" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M64 31 V40 L71 44" fill="none" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Step">
+<title>Step</title>
+<circle cx="48" cy="48" r="46" fill="#F4EAD8" stroke="#D4BC96" stroke-width="3"/>
+<g transform="translate(30 52) rotate(-20)">
+  <path d="M0 0 C12 -12.8 28.799999999999997 -12.8 40 0 C28.799999999999997 12.8 12 12.8 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H34" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+</svg>

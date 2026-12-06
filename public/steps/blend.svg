@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Blend">
+<title>Blend</title>
+<circle cx="48" cy="48" r="46" fill="#F4EAD8" stroke="#D4BC96" stroke-width="3"/>
+<path d="M26 50 H70 V68 a8 8 0 0 1 -8 8 H34 a8 8 0 0 1 -8 -8 Z" fill="#FBF6EC" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <rect x="42" y="12" width="14" height="22" rx="5" fill="#5C7364" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M49 34 V60" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M42 60 H56 L53 66 H45 Z" fill="#D4BC96" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M32 58 q6 -4 10 0 M58 58 q6 -4 8 0" fill="none" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

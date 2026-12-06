@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-label="Classic beeswax lip balm tube with peppermint and honeycomb">
+<title>Classic beeswax lip balm tube with peppermint and honeycomb</title>
+<rect width="480" height="320" rx="28" fill="#F4EAD8"/>
+  <circle cx="240" cy="168" r="122" fill="#D4BC96" opacity="0.45"/>
+  <ellipse cx="240" cy="276" rx="150" ry="14" fill="#3E5646" opacity="0.12"/><polygon points="117.9,222.0 104.0,230.0 90.1,222.0 90.1,206.0 104.0,198.0 117.9,206.0" fill="#E2C27A" opacity="1" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polygon points="145.6,222.0 131.7,230.0 117.9,222.0 117.9,206.0 131.7,198.0 145.6,206.0" fill="#E2C27A" opacity="1" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polygon points="131.7,246.0 117.9,254.0 104.0,246.0 104.0,230.0 117.9,222.0 131.7,230.0" fill="#E2C27A" opacity="1" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polygon points="159.4,246.0 145.6,254.0 131.7,246.0 131.7,230.0 145.6,222.0 159.4,230.0" fill="#E2C27A" opacity="1" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polygon points="104.0,246.0 90.1,254.0 76.3,246.0 76.3,230.0 90.1,222.0 104.0,230.0" fill="#E2C27A" opacity="1" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g>
+  <rect x="204" y="72" width="72" height="44" rx="10" fill="#5C7364" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="208" y="112" width="64" height="12" fill="#3E5646" opacity="0.25"/>
+  <rect x="204" y="112" width="72" height="156" rx="10" fill="#FBF6EC" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="204" y="150" width="72" height="74" fill="#D4BC96" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M222 182 L233.52 166.7 L239.28 173 L245.76 164 L258 182 Z" fill="#3E5646"/>
+  <path d="M242.88 167.6 L245.76 164 L248.64 167.6 Z" fill="#FBF6EC"/>
+  <rect x="218" y="196" width="44" height="5" rx="2.5" fill="#3E5646"/>
+  <rect x="224" y="207" width="32" height="4" rx="2" fill="#3E5646" opacity="0.6"/>
+  <rect x="204" y="250" width="72" height="18" rx="6" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  </g><g>
+  <path d="M352 266 Q358 206 354 148" fill="none" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="translate(354 246) rotate(-30)">
+  <path d="M0 0 C15 -16 36 -16 50 0 C36 16 15 16 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H44" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <g transform="translate(355 246) rotate(210)">
+  <path d="M0 0 C15 -16 36 -16 50 0 C36 16 15 16 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H44" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <g transform="translate(356 202) rotate(-40)">
+  <path d="M0 0 C12.6 -13.44 30.24 -13.44 42 0 C30.24 13.44 12.6 13.44 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H36" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <g transform="translate(356 202) rotate(220)">
+  <path d="M0 0 C12.6 -13.44 30.24 -13.44 42 0 C30.24 13.44 12.6 13.44 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H36" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <g transform="translate(354 162) rotate(-90)">
+  <path d="M0 0 C9 -9.6 21.599999999999998 -9.6 30 0 C21.599999999999998 9.6 9 9.6 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H24" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  </g>
+</svg>

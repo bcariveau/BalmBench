@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-label="Open lip balm tin with a glossy surface and peppermint">
+<title>Open lip balm tin with a glossy surface and peppermint</title>
+<rect width="480" height="320" rx="28" fill="#F4EAD8"/>
+  <circle cx="240" cy="168" r="122" fill="#D4BC96" opacity="0.45"/>
+  <ellipse cx="240" cy="276" rx="150" ry="14" fill="#3E5646" opacity="0.12"/><g transform="rotate(-14 150 128)">
+  <ellipse cx="150" cy="128" rx="78" ry="18" fill="#D4BC96" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="150" cy="126" rx="50" ry="10" fill="#FBF6EC" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  </g><g><path d="M154 196 V242 A96 22 0 0 0 346 242 V196" fill="#FBF6EC" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="250" cy="196" rx="96" ry="22" fill="#FBF6EC" stroke="#3E5646" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="250" cy="196" rx="84" ry="18" fill="#F3E5C0" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+       <path d="M200 190 Q230 183 260 187" fill="none" stroke="#FBF6EC" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+  </g><g>
+  <path d="M392 266 Q386 206 390 148" fill="none" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="translate(390 246) rotate(-150)">
+  <path d="M0 0 C15 -16 36 -16 50 0 C36 16 15 16 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H44" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <g transform="translate(389 246) rotate(30)">
+  <path d="M0 0 C15 -16 36 -16 50 0 C36 16 15 16 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H44" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <g transform="translate(388 202) rotate(-140)">
+  <path d="M0 0 C12.6 -13.44 30.24 -13.44 42 0 C30.24 13.44 12.6 13.44 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H36" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <g transform="translate(388 202) rotate(40)">
+  <path d="M0 0 C12.6 -13.44 30.24 -13.44 42 0 C30.24 13.44 12.6 13.44 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H36" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  <g transform="translate(390 162) rotate(-90)">
+  <path d="M0 0 C9 -9.6 21.599999999999998 -9.6 30 0 C21.599999999999998 9.6 9 9.6 0 0 Z" fill="#5C7364" stroke="#3E5646" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 0 H24" stroke="#3E5646" stroke-width="2" opacity="0.6"/>
+  </g>
+  </g>
+</svg>

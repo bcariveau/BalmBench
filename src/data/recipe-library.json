@@ -1,0 +1,315 @@
+{
+  "generatedDate": "2026-12-06",
+  "about": "Recipes built only from ingredients in the BalmBench catalog, so every one can be priced and reordered. Ratios follow the published sources listed with each recipe; the wording and exact percentages are BalmBench's own. Every lip formula keeps essential oils at or under 1.0%, and every water-based formula is preserved with Optiphen Plus inside its pH window.",
+  "art": {
+    "classic-natural-beeswax-lip-balm": { "image": "recipes/classic-lip-balm.svg", "summary": "Firm, classic beeswax balm with a light peppermint lift. Fills standard tubes." },
+    "natural-emulsion-body-lotion": { "image": "recipes/emulsion-body-lotion.svg", "summary": "Light everyday lotion with Olivem 1000 and a touch of lavender." }
+  },
+  "recipes": [
+    {
+      "id": "sweet-orange-lip-balm",
+      "name": "Sweet Orange Lip Balm",
+      "productType": "lip",
+      "image": "recipes/sweet-orange-lip-balm.svg",
+      "summary": "Nut-free tube balm in a 1 : 1 : 2 wax, butter and oil split, scented with sweet orange.",
+      "isAnhydrous": true,
+      "targetPhRange": null,
+      "recommendedContainerIds": ["tube-lip-015oz", "tin-lip-025oz"],
+      "batchSizeDefaultG": 100,
+      "estimatedShelfLifeMonths": 12,
+      "phaseTempsC": { "melt": { "min": 75, "max": 80 }, "coolDownAdd": { "min": 60, "max": 65 }, "pour": { "min": 58, "max": 62 } },
+      "ingredients": [
+        { "ingredientId": "beeswax-yellow", "pct": 24.0, "phase": "oil" },
+        { "ingredientId": "cocoa-butter-deodorized", "pct": 12.0, "phase": "oil" },
+        { "ingredientId": "shea-butter-refined", "pct": 12.0, "phase": "oil" },
+        { "ingredientId": "sunflower-oil-high-oleic", "pct": 31.0, "phase": "oil" },
+        { "ingredientId": "castor-oil", "pct": 12.0, "phase": "oil" },
+        { "ingredientId": "jojoba-oil-golden", "pct": 8.0, "phase": "oil" },
+        { "ingredientId": "vitamin-e-t50", "pct": 0.5, "phase": "cool_down" },
+        { "ingredientId": "eo-sweet-orange", "pct": 0.5, "phase": "cool_down" }
+      ],
+      "steps": [
+        "Weigh every ingredient into its own cup. 100 g fills about 20 tubes after pouring loss.",
+        "Melt the beeswax, cocoa butter, shea butter, sunflower, castor and jojoba oils together over low heat to 75–80 °C, stirring until clear.",
+        "Take the pot off the heat and let it cool, stirring, to 60–65 °C. A shallow cool-water bath speeds this up and keeps the shea smooth.",
+        "Stir in the vitamin E and sweet orange essential oil until evenly mixed.",
+        "Pour at 58–62 °C into tubes held upright in a tray, filling each slightly above the rim.",
+        "Leave undisturbed until fully set, at least 2 hours. Top off any sinkholes with a little remelted balm, then cap once cool."
+      ],
+      "notes": "Ratio follows the 1 : 1 : 2 beeswax : butter : oil guideline (24 % wax, 24 % butters, 51 % oils). Sunflower replaces almond for a nut-free balm. Sweet orange is not one of the phototoxic citrus oils, but it oxidizes; vitamin E slows that, and the balm keeps best somewhere cool and dark. Verify the orange oil's IFRA Category 1 certificate before selling.",
+      "directions": "Apply to lips as needed.",
+      "warnings": "For external use only. Discontinue if irritation occurs.",
+      "sources": [
+        { "title": "Easy Lip Balm Recipe (1 : 1 : 2 beeswax, butter, oil) — Homestead and Chill", "url": "https://homesteadandchill.com/natural-lip-balm-recipe/" },
+        { "title": "How to make lip balm with beeswax and shea butter — Bramble Berry", "url": "https://www.brambleberry.com/faqs/how-to-make-lip-balm-with-beeswax-and-shea-butter.html" }
+      ]
+    },
+    {
+      "id": "unscented-sensitive-lip-balm",
+      "name": "Unscented Sensitive Lip Balm",
+      "productType": "lip",
+      "image": "recipes/unscented-lip-balm.svg",
+      "summary": "Fragrance-free, nut-free balm with white beeswax. A gentle choice for sensitive lips.",
+      "isAnhydrous": true,
+      "targetPhRange": null,
+      "recommendedContainerIds": ["tube-lip-015oz", "tin-lip-025oz", "tin-lip-050oz"],
+      "batchSizeDefaultG": 100,
+      "estimatedShelfLifeMonths": 12,
+      "phaseTempsC": { "melt": { "min": 75, "max": 80 }, "coolDownAdd": { "min": 60, "max": 65 }, "pour": { "min": 58, "max": 62 } },
+      "ingredients": [
+        { "ingredientId": "beeswax-white", "pct": 22.0, "phase": "oil" },
+        { "ingredientId": "shea-butter-refined", "pct": 14.0, "phase": "oil" },
+        { "ingredientId": "cocoa-butter-deodorized", "pct": 8.0, "phase": "oil" },
+        { "ingredientId": "sunflower-oil-high-oleic", "pct": 30.0, "phase": "oil" },
+        { "ingredientId": "jojoba-oil-golden", "pct": 13.5, "phase": "oil" },
+        { "ingredientId": "castor-oil", "pct": 12.0, "phase": "oil" },
+        { "ingredientId": "vitamin-e-t50", "pct": 0.5, "phase": "cool_down" }
+      ],
+      "steps": [
+        "Weigh every ingredient. Use clean, dry tools: with no fragrance, any off smell from a dirty pot will show.",
+        "Melt the white beeswax, shea and cocoa butters, sunflower, jojoba and castor oils together over low heat to 75–80 °C, until completely clear.",
+        "Let it cool, stirring, to 60–65 °C. A cool-water bath under the pot keeps the shea from turning grainy.",
+        "Stir in the vitamin E.",
+        "Pour at 58–62 °C into tubes or tins, slightly overfilling tubes to allow for shrinkage.",
+        "Leave undisturbed until fully set, then cap. Tins can be lidded as soon as the surface has skinned over and cooled."
+      ],
+      "notes": "Roughly 1 : 1 : 2.5 wax : butter : oil, inside the 1 : 3 to 1 : 5 wax-to-oil range most lip balm guides use. No essential oil, so there is no IFRA certificate to check. White (filtered) beeswax keeps the color pale and the scent neutral.",
+      "directions": "Apply to lips as needed.",
+      "warnings": "For external use only. Discontinue if irritation occurs.",
+      "sources": [
+        { "title": "Basic DIY Lip Balm Recipe — Mountain Rose Herbs", "url": "https://blog.mountainroseherbs.com/craft-lip-balm" },
+        { "title": "DIY Beeswax Lip Balm (wax-to-oil 1 : 3 to 1 : 5) — NW Edible", "url": "https://nwedible.com/diy-beeswax-lip-balm/" }
+      ]
+    },
+    {
+      "id": "peppermint-shine-lip-tin",
+      "name": "Peppermint Shine Lip Balm (tins)",
+      "productType": "lip",
+      "image": "recipes/peppermint-shine-lip-tin.svg",
+      "summary": "Softer, glossier balm for tins: less wax, more castor oil, a little peppermint.",
+      "isAnhydrous": true,
+      "targetPhRange": null,
+      "recommendedContainerIds": ["tin-lip-025oz", "tin-lip-050oz"],
+      "batchSizeDefaultG": 100,
+      "estimatedShelfLifeMonths": 12,
+      "phaseTempsC": { "melt": { "min": 75, "max": 80 }, "coolDownAdd": { "min": 58, "max": 62 }, "pour": { "min": 55, "max": 60 } },
+      "ingredients": [
+        { "ingredientId": "beeswax-white", "pct": 15.0, "phase": "oil" },
+        { "ingredientId": "castor-oil", "pct": 20.0, "phase": "oil" },
+        { "ingredientId": "shea-butter-refined", "pct": 18.0, "phase": "oil" },
+        { "ingredientId": "jojoba-oil-golden", "pct": 20.0, "phase": "oil" },
+        { "ingredientId": "fractionated-coconut-oil", "pct": 26.0, "phase": "oil" },
+        { "ingredientId": "vitamin-e-t50", "pct": 0.5, "phase": "cool_down" },
+        { "ingredientId": "eo-peppermint", "pct": 0.5, "phase": "cool_down" }
+      ],
+      "steps": [
+        "Weigh every ingredient. This balm is soft by design, so it suits tins, not tubes.",
+        "Melt the white beeswax, shea butter, castor, jojoba and fractionated coconut oils together over low heat to 75–80 °C, until clear.",
+        "Let it cool, stirring, to 58–62 °C.",
+        "Stir in the vitamin E and peppermint essential oil.",
+        "Pour at 55–60 °C into open tins set on a level tray.",
+        "Leave undisturbed until fully set, about an hour, before putting the lids on."
+      ],
+      "notes": "Beeswax is pulled down to 15 %, the level Bramble Berry suggests when a balm feels too waxy, and castor oil is raised for shine. Too soft for a twist-up tube. Peppermint at 0.5 % is half the 1.0 % lip cap. Verify the peppermint oil's IFRA Category 1 certificate before selling.",
+      "directions": "Apply to lips with a fingertip as needed.",
+      "warnings": "For external use only. Discontinue if irritation occurs.",
+      "sources": [
+        { "title": "How to make lip balm with beeswax and shea butter (15 % wax for a softer balm) — Bramble Berry", "url": "https://www.brambleberry.com/faqs/how-to-make-lip-balm-with-beeswax-and-shea-butter.html" }
+      ]
+    },
+    {
+      "id": "whipped-shea-body-butter",
+      "name": "Whipped Shea Body Butter",
+      "productType": "bodyLotion",
+      "image": "recipes/whipped-body-butter.svg",
+      "summary": "Airy, water-free body butter: 75 % butters, 25 % oils, whipped with a mixer.",
+      "isAnhydrous": true,
+      "targetPhRange": null,
+      "recommendedContainerIds": ["jar-lotion-4oz", "jar-lotion-2oz"],
+      "batchSizeDefaultG": 300,
+      "estimatedShelfLifeMonths": 12,
+      "phaseTempsC": { "melt": { "min": 75, "max": 80 }, "coolDownAdd": { "min": 35, "max": 40 } },
+      "ingredients": [
+        { "ingredientId": "shea-butter-refined", "pct": 65.0, "phase": "oil" },
+        { "ingredientId": "cocoa-butter-deodorized", "pct": 10.0, "phase": "oil" },
+        { "ingredientId": "fractionated-coconut-oil", "pct": 12.0, "phase": "oil" },
+        { "ingredientId": "jojoba-oil-golden", "pct": 8.0, "phase": "oil" },
+        { "ingredientId": "sunflower-oil-high-oleic", "pct": 4.0, "phase": "oil" },
+        { "ingredientId": "vitamin-e-t50", "pct": 0.5, "phase": "cool_down" },
+        { "ingredientId": "eo-lavender", "pct": 0.5, "phase": "cool_down" }
+      ],
+      "steps": [
+        "Weigh every ingredient. Use a bowl big enough to whip in: the butter roughly doubles in volume.",
+        "Melt the shea and cocoa butters gently to 75–80 °C and hold there for 15 minutes, stirring now and then. This melts every crystal so the finished butter is smooth, not grainy.",
+        "Take it off the heat, stir in the fractionated coconut, jojoba and sunflower oils, and let it cool to 35–40 °C.",
+        "Stir in the vitamin E and lavender essential oil.",
+        "Cool the bowl in the fridge, checking every 10 minutes, until the edges are firm and the middle is soft and opaque, like soft butter.",
+        "Whip with a hand or stand mixer for 5–10 minutes until light and fluffy, with soft peaks.",
+        "Spoon or pipe into jars, tap them on the counter to settle air pockets, and lid. Jars hold less weight than their size because of the air, so weigh your first full jar and set that as the container's fill weight."
+      ],
+      "notes": "Follows the 75 % butter / 25 % oil starting point for whipped body butter. Anhydrous, so no preservative is needed, but keep water out of the jar. Can feel greasy at first; a small amount goes a long way. If your kitchen is warm, use less fractionated coconut and more shea for a firmer whip. Lavender at 0.5 % is inside the body range.",
+      "directions": "Massage a small amount into skin as needed.",
+      "warnings": "For external use only. Avoid eyes. Discontinue if irritation occurs. Keep below 25 °C (77 °F) so it does not melt.",
+      "sources": [
+        { "title": "Learn to Make Whipped Body Butter (75 % butter, 25 % oil) — Wholesale Supplies Plus", "url": "https://www.wholesalesuppliesplus.com/blogs/help-how-tos/learn-to-make-whipped-body-butter" },
+        { "title": "DIY Whipped Body Butter — Lab Muffin Beauty Science", "url": "https://labmuffin.com/diy-whipped-body-butter/" }
+      ]
+    },
+    {
+      "id": "lavender-lotion-bar",
+      "name": "Lavender Lotion Bar",
+      "productType": "bodyLotion",
+      "image": "recipes/lavender-lotion-bar.svg",
+      "summary": "Solid, water-free lotion in equal parts beeswax, cocoa butter and almond oil. Pours into tins.",
+      "isAnhydrous": true,
+      "targetPhRange": null,
+      "recommendedContainerIds": ["tin-lip-050oz", "tin-lip-025oz"],
+      "batchSizeDefaultG": 150,
+      "estimatedShelfLifeMonths": 12,
+      "phaseTempsC": { "melt": { "min": 75, "max": 80 }, "coolDownAdd": { "min": 58, "max": 62 }, "pour": { "min": 55, "max": 60 } },
+      "ingredients": [
+        { "ingredientId": "beeswax-yellow", "pct": 33.0, "phase": "oil" },
+        { "ingredientId": "cocoa-butter-deodorized", "pct": 33.0, "phase": "oil" },
+        { "ingredientId": "sweet-almond-oil", "pct": 32.5, "phase": "oil" },
+        { "ingredientId": "vitamin-e-t50", "pct": 0.5, "phase": "cool_down" },
+        { "ingredientId": "eo-lavender", "pct": 1.0, "phase": "cool_down" }
+      ],
+      "steps": [
+        "Weigh every ingredient. Weigh, do not measure by volume: the equal parts are by weight.",
+        "Melt the beeswax, cocoa butter and sweet almond oil together over low heat to 75–80 °C, until clear.",
+        "Let it cool, stirring, to 58–62 °C.",
+        "Stir in the vitamin E and lavender essential oil.",
+        "Pour at 55–60 °C into tins set on a level tray.",
+        "Leave undisturbed until fully set and hard, 2–3 hours, then lid. To use, rub the bar between warm hands or directly on dry skin."
+      ],
+      "notes": "Classic 1 : 1 : 1 by weight: wax, butter, liquid oil. Too hard or waxy: remelt with a little more almond oil. Too soft or slippery: remelt with a little more beeswax or cocoa butter. Contains almond oil; for a nut-free bar use high-oleic sunflower oil 1 : 1. Lavender at 1.0 % is inside the body range.",
+      "directions": "Warm the bar between your hands or glide it over dry skin.",
+      "warnings": "For external use only. Avoid eyes. Discontinue if irritation occurs. Contains sweet almond oil.",
+      "sources": [
+        { "title": "Easy 3-Ingredient Beeswax Lotion Bar Recipe — Common Sense Home", "url": "https://commonsensehome.com/lotion-bars/" },
+        { "title": "How to Make Beeswax Lotion Bars — Carolina Honeybees", "url": "https://carolinahoneybees.com/make-beeswax-lotion-bars/" }
+      ]
+    },
+    {
+      "id": "unscented-daily-lotion",
+      "name": "Unscented Daily Lotion",
+      "productType": "bodyLotion",
+      "image": "recipes/unscented-daily-lotion.svg",
+      "summary": "Light, fragrance-free lotion with Ritamulse SCG at the 5 % lotion rate.",
+      "isAnhydrous": false,
+      "targetPhRange": { "min": 5.0, "max": 5.5 },
+      "recommendedContainerIds": ["jar-lotion-4oz", "jar-lotion-2oz"],
+      "batchSizeDefaultG": 300,
+      "estimatedShelfLifeMonths": 6,
+      "phaseTempsC": { "waterHeat": { "min": 70, "max": 75 }, "oilHeat": { "min": 70, "max": 75 }, "coolDownAdd": { "max": 45 } },
+      "ingredients": [
+        { "ingredientId": "distilled-water", "pct": 76.5, "phase": "water" },
+        { "ingredientId": "ritamulse-scg", "pct": 5.0, "phase": "oil" },
+        { "ingredientId": "sunflower-oil-high-oleic", "pct": 8.0, "phase": "oil" },
+        { "ingredientId": "fractionated-coconut-oil", "pct": 6.0, "phase": "oil" },
+        { "ingredientId": "shea-butter-refined", "pct": 3.0, "phase": "oil" },
+        { "ingredientId": "optiphen-plus", "pct": 1.0, "phase": "cool_down" },
+        { "ingredientId": "vitamin-e-t50", "pct": 0.5, "phase": "cool_down" }
+      ],
+      "steps": [
+        "Weigh the water phase and the oil phase into two separate heat-safe containers. Sanitize everything that touches the lotion.",
+        "Heat the distilled water to 70–75 °C, covered to limit evaporation.",
+        "Heat the Ritamulse SCG, sunflower oil, fractionated coconut oil and shea butter to 70–75 °C until fully melted and clear.",
+        "Reweigh the water and top it back up with hot distilled water to replace what evaporated.",
+        "Pour the oil phase into the water and blend with a stick blender in short bursts for 2–3 minutes until smooth and white. Keep stirring by hand as it cools; it thickens below 50 °C.",
+        "Below 45 °C, stir in the Optiphen Plus and vitamin E.",
+        "Once at room temperature, check the pH and adjust into 5.0–5.5 if needed. That keeps both Ritamulse SCG (5.0–7.5) and Optiphen Plus (6.0 or below) working.",
+        "Fill jars once cool, lid, and date the batch. For anything sold, run a preservative challenge test first."
+      ],
+      "notes": "Ritamulse SCG at 5 %, the rate suppliers list for a lotion (8 % for a cream). Oil phase is 22 % including the emulsifier. Ritamulse SCG does not like strong acids, so avoid AHAs in this base. Optiphen Plus at 1.0 % is inside its 0.75–1.5 % range. No essential oil, so it suits sensitive skin.",
+      "directions": "Smooth onto skin as needed.",
+      "warnings": "For external use only. Avoid eyes. Discontinue if irritation occurs.",
+      "sources": [
+        { "title": "Ritamulse SCG usage rates (4 % serum, 5 % lotion, 8 % cream) — Soap and More", "url": "https://soapandmore.ca/products/ritamulse-scg-emulsifying" },
+        { "title": "Ritamulse SCG Emulsifying Wax — Wholesale Supplies Plus", "url": "https://www.wholesalesuppliesplus.com/products/ritamulse-scg-emulsifying-wax" }
+      ]
+    },
+    {
+      "id": "rich-shea-body-cream",
+      "name": "Rich Shea Body Cream",
+      "productType": "bodyLotion",
+      "image": "recipes/rich-shea-body-cream.svg",
+      "summary": "Thick, cushiony cream with 10 % shea, Ritamulse SCG at the 8 % cream rate, and lavender.",
+      "isAnhydrous": false,
+      "targetPhRange": { "min": 5.0, "max": 5.5 },
+      "recommendedContainerIds": ["jar-lotion-2oz", "jar-lotion-4oz"],
+      "batchSizeDefaultG": 300,
+      "estimatedShelfLifeMonths": 6,
+      "phaseTempsC": { "waterHeat": { "min": 70, "max": 75 }, "oilHeat": { "min": 70, "max": 75 }, "coolDownAdd": { "max": 45 } },
+      "ingredients": [
+        { "ingredientId": "distilled-water", "pct": 64.5, "phase": "water" },
+        { "ingredientId": "ritamulse-scg", "pct": 8.0, "phase": "oil" },
+        { "ingredientId": "shea-butter-refined", "pct": 10.0, "phase": "oil" },
+        { "ingredientId": "cocoa-butter-deodorized", "pct": 2.0, "phase": "oil" },
+        { "ingredientId": "sweet-almond-oil", "pct": 8.0, "phase": "oil" },
+        { "ingredientId": "jojoba-oil-golden", "pct": 5.0, "phase": "oil" },
+        { "ingredientId": "optiphen-plus", "pct": 1.0, "phase": "cool_down" },
+        { "ingredientId": "vitamin-e-t50", "pct": 0.5, "phase": "cool_down" },
+        { "ingredientId": "eo-lavender", "pct": 1.0, "phase": "cool_down" }
+      ],
+      "steps": [
+        "Weigh the water phase and the oil phase into two separate heat-safe containers. Sanitize everything that touches the cream.",
+        "Heat the distilled water to 70–75 °C, covered.",
+        "Heat the Ritamulse SCG, shea butter, cocoa butter, sweet almond oil and jojoba oil to 70–75 °C, and hold for 10 minutes so the shea melts completely.",
+        "Reweigh the water and top it back up with hot distilled water.",
+        "Pour the oil phase into the water and blend with a stick blender in short bursts for 3–4 minutes. Keep stirring by hand as it cools and thickens into a cream.",
+        "Below 45 °C, stir in the Optiphen Plus, vitamin E and lavender essential oil.",
+        "Once at room temperature, check the pH and adjust into 5.0–5.5 if needed.",
+        "Spoon into jars once cool, lid, and date the batch. For anything sold, run a preservative challenge test first."
+      ],
+      "notes": "Ritamulse SCG at 8 %, the supplier cream rate; oil phase 33 % including the emulsifier, which makes it a cream, not a lotion. If it is too stiff, drop the emulsifier toward 6 % and replace it with water. Contains sweet almond oil. Lavender at 1.0 % is inside the body range.",
+      "directions": "Massage into skin as needed.",
+      "warnings": "For external use only. Avoid eyes. Discontinue if irritation occurs. Contains sweet almond oil.",
+      "sources": [
+        { "title": "Ritamulse SCG usage rates (8 % cream) — Soap and More", "url": "https://soapandmore.ca/products/ritamulse-scg-emulsifying" },
+        { "title": "Ritamulse SCG — Formulator Sample Shop", "url": "https://www.formulatorsampleshop.com/ritamulse-scg.html" }
+      ]
+    },
+    {
+      "id": "sweet-orange-olive-lotion",
+      "name": "Sweet Orange Olive Lotion",
+      "productType": "bodyLotion",
+      "image": "recipes/sweet-orange-olive-lotion.svg",
+      "summary": "Silky Olivem 1000 lotion with sunflower and almond oils and a bright sweet orange scent.",
+      "isAnhydrous": false,
+      "targetPhRange": { "min": 4.8, "max": 5.5 },
+      "recommendedContainerIds": ["jar-lotion-4oz", "jar-lotion-2oz"],
+      "batchSizeDefaultG": 300,
+      "estimatedShelfLifeMonths": 6,
+      "phaseTempsC": { "waterHeat": { "min": 70, "max": 75 }, "oilHeat": { "min": 70, "max": 75 }, "coolDownAdd": { "max": 45 } },
+      "ingredients": [
+        { "ingredientId": "distilled-water", "pct": 71.0, "phase": "water" },
+        { "ingredientId": "olivem-1000", "pct": 5.0, "phase": "oil" },
+        { "ingredientId": "sunflower-oil-high-oleic", "pct": 10.0, "phase": "oil" },
+        { "ingredientId": "sweet-almond-oil", "pct": 6.0, "phase": "oil" },
+        { "ingredientId": "shea-butter-refined", "pct": 4.0, "phase": "oil" },
+        { "ingredientId": "fractionated-coconut-oil", "pct": 2.0, "phase": "oil" },
+        { "ingredientId": "optiphen-plus", "pct": 1.0, "phase": "cool_down" },
+        { "ingredientId": "vitamin-e-t50", "pct": 0.5, "phase": "cool_down" },
+        { "ingredientId": "eo-sweet-orange", "pct": 0.5, "phase": "cool_down" }
+      ],
+      "steps": [
+        "Weigh the water phase and the oil phase into two separate heat-safe containers. Sanitize everything that touches the lotion.",
+        "Heat the distilled water to 70–75 °C, covered.",
+        "Heat the Olivem 1000, sunflower oil, sweet almond oil, shea butter and fractionated coconut oil to 70–75 °C until the emulsifier has fully melted.",
+        "Reweigh the water and top it back up with hot distilled water.",
+        "Pour the oil phase into the water and blend with a stick blender for 2–3 minutes. Olivem 1000 thickens slowly, so keep stirring by hand as it cools; it can take until the next day to reach full body.",
+        "Below 45 °C, stir in the Optiphen Plus, vitamin E and sweet orange essential oil.",
+        "Once at room temperature, check the pH and adjust into 4.8–5.5 if needed, inside the Optiphen Plus window.",
+        "Fill jars once cool, lid, and date the batch. For anything sold, run a preservative challenge test first."
+      ],
+      "notes": "Olivem 1000 at 5 %, inside the 3.5–5 % range published body creams use; oil phase 27 % including the emulsifier. Sweet orange is not phototoxic, unlike bergamot, lemon, lime and grapefruit. Contains sweet almond oil.",
+      "directions": "Smooth onto skin as needed.",
+      "warnings": "For external use only. Avoid eyes. Discontinue if irritation occurs. Contains sweet almond oil.",
+      "sources": [
+        { "title": "Luxurious cream (Olivem 1000 at 5 %) — Go Native", "url": "https://www.gonative.co.nz/Recipes/Moisturisers/Luxurious+cream.html" },
+        { "title": "Tangerine Body Butter (Olivem 1000 formulation) — Personal Care Magazine", "url": "https://www.personalcaremagazine.com/formulation-details/2055/tangerine-body-butter-cpd093-12-18b" }
+      ]
+    }
+  ]
+}

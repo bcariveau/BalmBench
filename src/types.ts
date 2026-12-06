@@ -182,12 +182,23 @@ export interface PreferredBatch {
   overagePct: number;
 }
 
+export interface RecipeSource {
+  title: string;
+  url: string;
+}
+
 export interface Formula {
   id: string;
   createdAt: string;
   versions: FormulaVersion[];
   draft: FormulaVersion | null;
   preferredBatch: PreferredBatch;
+  /** Illustration path under the app's public folder, e.g. "recipes/sweet-orange-lip-balm.svg". */
+  image?: string;
+  /** One line for the recipe list. */
+  summary?: string;
+  /** Published recipes or supplier guides the formula is based on. */
+  sources?: RecipeSource[];
 }
 
 export interface IngredientLot {

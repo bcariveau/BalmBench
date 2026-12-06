@@ -19,6 +19,7 @@ import type {
   UnitSystem,
 } from "../types";
 import { containerOptionsFromBulk } from "./catalog";
+import { withRecipeArt } from "./recipeLibrary";
 import { displayToGrams, densityGPerMl, inferEntry } from "./units";
 import { SCHEMA_VERSION, createSeedState, defaultSettings } from "./seed";
 import { blankSupplier, handlingFeeFrom, supplierIdFromName, UNKNOWN_SUPPLIER_ID, unknownSupplier } from "./suppliers";
@@ -346,13 +347,19 @@ function migrateFormula(raw: unknown): Formula | null {
   if (!isRecord(raw) || !str(raw.id)) return null;
   const versions = Array.isArray(raw.versions) ? raw.versions.filter(isRecord).map(migrateVersion) : [];
   const draft = isRecord(raw.draft) ? migrateVersion(raw.draft) : null;
-  return {
+  const sources = Array.isArray(raw.sources)
+    ? raw.sources.filter(isRecord).map((item) => ({ title: str(item.title), url: str(item.url) })).filter((item) => item.url)
+    : undefined;
+  return withRecipeArt({
     id: str(raw.id),
     createdAt: str(raw.createdAt),
     versions,
     draft,
     preferredBatch: preferredFrom(raw, versions.at(-1) ?? draft ?? undefined),
-  };
+    image: typeof raw.image === "string" && raw.image ? raw.image : undefined,
+    summary: typeof raw.summary === "string" && raw.summary ? raw.summary : undefined,
+    sources,
+  });
 }
 
 function migrateVersion(raw: LooseRecord): FormulaVersion {

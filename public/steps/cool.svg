@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Cool">
+<title>Cool</title>
+<circle cx="48" cy="48" r="46" fill="#F4EAD8" stroke="#D4BC96" stroke-width="3"/>
+<path d="M16 58 H80 V66 a10 10 0 0 1 -10 10 H26 a10 10 0 0 1 -10 -10 Z" fill="#BFD3CF" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M30 40 H66 V60 a6 6 0 0 1 -6 6 H36 a6 6 0 0 1 -6 -6 Z" fill="#FBF6EC" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M34 46 H62" stroke="#E2C27A" stroke-width="6" stroke-linecap="round"/>
+     <path d="M48 16 V32 M41 20 L55 28 M55 20 L41 28" stroke="#3E5646" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

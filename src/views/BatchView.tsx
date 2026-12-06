@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { StepIcon } from "../ui/RecipeArt";
 import { applyBatch, buildBatchPlan, nextBatchLotCode } from "../domain/batch";
 import { formatAmount, formatTempParts, money, phaseLabel, round, todayISO, uid } from "../domain/format";
 import { evaluateGuardrails, guardrailCounts } from "../domain/guardrails";
@@ -609,6 +610,7 @@ function Workshop({
               checked={Boolean(checked[`step-${index}`])}
               onChange={(event) => setChecked((current) => ({ ...current, [`step-${index}`]: event.target.checked }))}
             />
+            <StepIcon text={step} />
             <span className="row-name">
               <span className="muted">
                 {index + 1} of {version.steps.length}
