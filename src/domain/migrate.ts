@@ -293,6 +293,7 @@ function migrateDimensions(raw: unknown): ContainerDimensions | undefined {
     bodyDiameterIn: positiveOrNull(raw.bodyDiameterIn),
     labelHeightIn: positiveOrNull(raw.labelHeightIn),
     lidDiameterIn: positiveOrNull(raw.lidDiameterIn),
+    bottomDiameterIn: positiveOrNull(raw.bottomDiameterIn),
   };
 }
 

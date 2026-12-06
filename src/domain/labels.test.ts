@@ -2,6 +2,7 @@ import {
   AVERY_LAYOUTS,
   CUSTOM_LAYOUT_ID,
   containerLabelFit,
+  secondLabelSpot,
   MIN_INGREDIENT_PT,
   customLayoutFor,
   largestFittingScale,
@@ -106,5 +107,23 @@ describe("label fit on a measured container", () => {
   it("formats lengths in the owner's units", () => {
     const fit = containerLabelFit(tall, tube, (inches) => `${Math.round(inches * 25.4)} mm`);
     expect(fit.notes[0].message).toMatch(/6 mm taller/);
+  });
+});
+
+describe("second label placement", () => {
+  it("puts a second label under tins and jars, and nowhere on a tube", () => {
+    expect(secondLabelSpot("tin")?.place).toBe("the bottom of the tin");
+    expect(secondLabelSpot("jar")?.place).toBe("the bottom of the jar");
+    expect(secondLabelSpot("tube")).toBeNull();
+  });
+
+  it("checks an ingredient label against the bottom diameter", () => {
+    const tin = AVERY_LAYOUTS.find((layout) => layout.id === "22807")!;
+    const dims = { bodyDiameterIn: null, labelHeightIn: null, lidDiameterIn: 2.1, bottomDiameterIn: 1.8 };
+    expect(containerLabelFit(tin, dims, undefined, "bottom").level).toBe("error");
+    expect(containerLabelFit(tin, { ...dims, bottomDiameterIn: 2.05 }, undefined, "bottom").level).toBe("ok");
+    expect(containerLabelFit(tin, { ...dims, bottomDiameterIn: null }, undefined, "bottom").checked).toBe(false);
+    const jar = AVERY_LAYOUTS.find((layout) => layout.id === "5163-jar")!;
+    expect(containerLabelFit(jar, { ...dims, bottomDiameterIn: 3 }, undefined, "bottom").level).toBe("error");
   });
 });
