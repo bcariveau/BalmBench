@@ -26,7 +26,7 @@ import {
   type LabelPlacement,
   type LabelTemplate,
 } from "../domain/labels";
-import { formatLength, netWeightLabel } from "../domain/units";
+import { formatLength, localizeText, netWeightLabel } from "../domain/units";
 import { useStore } from "../state/Store";
 import type { Container, FormulaVersion, Ingredient, WaterInciName } from "../types";
 import { Modal } from "./bits";
@@ -125,8 +125,9 @@ export function LabelDialog({
   const [made, setMade] = useState(madeDate || todayISO());
   const [best, setBest] = useState(bestBy || addMonths(madeDate || todayISO(), version.estimatedShelfLifeMonths || 12));
   const copy = labelCopy(version.productType, version.directions, version.warnings);
-  const [directions, setDirections] = useState(copy.directions);
-  const [warnings, setWarnings] = useState(copy.warnings);
+  // Label text follows the owner's units too: "Keep below 25 °C (77 °F)" prints as "Keep below 77 °F".
+  const [directions, setDirections] = useState(() => localizeText(copy.directions, state.settings.temperatureUnit, system));
+  const [warnings, setWarnings] = useState(() => localizeText(copy.warnings, state.settings.temperatureUnit, system));
   const [mode, setMode] = useState<LabelMode>("front");
   const [includeUse, setIncludeUse] = useState(true);
   const [alignment, setAlignment] = useState(false);
@@ -169,7 +170,7 @@ export function LabelDialog({
   const content: LabelContent = {
     logo: `${import.meta.env.BASE_URL}brand/${layout.logo === "badge" && !tube ? "hnf-badge" : "hnf-lockup"}.svg`,
     name: version.name,
-    net: netWeightLabel(netGrams),
+    net: netWeightLabel(netGrams, system),
     inci,
     lot: lot.trim() || nextBatchLotCode([], version.productType),
     made: formatDay(made),

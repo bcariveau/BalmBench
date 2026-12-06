@@ -1,4 +1,4 @@
-import type { AppState, CompletedBatch, Container, ContainerLot, Formula, Ingredient, IngredientLot, Supplier, ThemeMode, UnitSystem, WaterInciName } from "../types";
+import type { AppState, CompletedBatch, Container, ContainerLot, Formula, Ingredient, IngredientLot, Supplier, TemperatureUnit, ThemeMode, UnitSystem, WaterInciName } from "../types";
 import { migrateBundle } from "./migrate";
 import { SCHEMA_VERSION } from "./seed";
 
@@ -49,6 +49,8 @@ export interface SyncBundle {
   preferences: {
     theme: ThemeMode;
     unitSystem: UnitSystem;
+    /** Missing in backups from before the setting existed. */
+    temperatureUnit?: TemperatureUnit;
     /** Kept so a v1 backup still says which scale the bench was using. */
     weightUnit: "g" | "oz";
     waterInciName: WaterInciName;
@@ -235,6 +237,7 @@ export function buildBundle(state: AppState, exportedAt = new Date().toISOString
     preferences: {
       theme: state.settings.theme,
       unitSystem: state.settings.unitSystem,
+      temperatureUnit: state.settings.temperatureUnit,
       weightUnit: state.settings.unitSystem === "imperial" ? "oz" : "g",
       waterInciName: state.settings.waterInciName,
       showCommonNames: state.settings.showCommonNames,
@@ -286,7 +289,9 @@ export function applyBundle(state: AppState, bundle: SyncBundle): AppState {
     settings: {
       ...state.settings,
       theme: migrated.preferences.theme === "dark" ? "dark" : "light",
-      unitSystem: migrated.preferences.unitSystem === "imperial" ? "imperial" : "metric",
+      // A copy written by an older app has no temperature setting; it gets the same one-time switch to US units.
+      unitSystem: !migrated.preferences.temperatureUnit || migrated.preferences.unitSystem === "imperial" ? "imperial" : "metric",
+      temperatureUnit: migrated.preferences.temperatureUnit === "C" ? "C" : "F",
       waterInciName: migrated.preferences.waterInciName === "Water (Aqua)" ? "Water (Aqua)" : "Aqua",
       showCommonNames: Boolean(migrated.preferences.showCommonNames),
       dataUpdatedAt: migrated.dataUpdatedAt || state.settings.dataUpdatedAt,

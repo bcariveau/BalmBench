@@ -118,9 +118,10 @@ export function formatMassExact(grams: number, system: UnitSystem, places = 2): 
   return `${round(g, places)} g`;
 }
 
-/** Net contents for a product label, always both metric and US customary. */
-export function netWeightLabel(grams: number): string {
-  return `${formatMass(grams, "metric")} (${formatMass(grams, "imperial")})`;
+/** Net contents for a product label, always both metric and US customary; the owner's system comes first. */
+export function netWeightLabel(grams: number, system: UnitSystem = "metric"): string {
+  const other: UnitSystem = system === "imperial" ? "metric" : "imperial";
+  return `${formatMass(grams, system)} (${formatMass(grams, other)})`;
 }
 
 export function inferEntry(packLabel: string, packSizeG: number): { amount: number; unit: MeasureUnit } {
@@ -171,4 +172,32 @@ export function lengthToInches(value: number, system: UnitSystem): number {
 
 export function inchesToLength(inches: number, system: UnitSystem): number {
   return system === "metric" ? inches * MM_PER_IN : inches;
+}
+
+const NUM = String.raw`\d+(?:\.\d+)?`;
+const RANGE = String.raw`${NUM}(?:\s*[–-]\s*${NUM})?`;
+
+function mapRange(text: string, convert: (value: number) => string): string {
+  return text.replace(new RegExp(NUM, "g"), (value) => convert(Number(value)));
+}
+
+/**
+ * Temperatures and weights written into recipe text, shown in the owner's units.
+ * "75–80 °C" reads "167–176 °F"; "Keep below 25 °C (77 °F)" keeps the half that matches; in imperial, "100 g" reads "3.53 oz".
+ * Recipes stay stored as written, so switching units back is exact.
+ */
+export function localizeText(text: string, temperature: "F" | "C", system: UnitSystem): string {
+  if (!text) return text;
+  let out = text.replace(new RegExp(String.raw`(${RANGE})\s?°\s?C\s*\((${RANGE})\s?°\s?F\)`, "g"), (_all, c: string, f: string) =>
+    temperature === "F" ? `${f} °F` : `${c} °C`,
+  );
+  if (temperature === "F") {
+    out = out.replace(new RegExp(String.raw`(${RANGE})\s?°\s?C\b`, "g"), (_all, c: string) => `${mapRange(c, (value) => String(Math.round((value * 9) / 5 + 32)))} °F`);
+  }
+  if (system === "imperial") {
+    out = out.replace(new RegExp(String.raw`\b(${NUM})\s?(kg|g)\b(?![/\w])`, "g"), (_all, value: string, unit: string) =>
+      formatMass(Number(value) * (unit === "kg" ? 1000 : 1), "imperial"),
+    );
+  }
+  return out;
 }

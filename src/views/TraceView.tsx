@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { money } from "../domain/format";
+import { formatMass } from "../domain/units";
 import { useStore } from "../state/Store";
 import { LabelDialog } from "../ui/LabelDialog";
 import { navigate } from "../ui/router";
@@ -126,7 +127,7 @@ export function TraceView({ kind, id }: { kind?: "batch" | "ingredient" | "conta
               {forwardBatches.map((item) => {
                 const raw = ingredientLot ? item.rawDeductions.filter((row) => row.lotId === ingredientLot.id) : [];
                 const containers = containerLot ? item.containerDeductions.filter((row) => row.lotId === containerLot.id) : [];
-                const amount = ingredientLot ? `${raw.reduce((sum, row) => sum + row.grams, 0)} g` : `${containers.reduce((sum, row) => sum + row.units, 0)} units`;
+                const amount = ingredientLot ? formatMass(raw.reduce((sum, row) => sum + row.grams, 0), state.settings.unitSystem) : `${containers.reduce((sum, row) => sum + row.units, 0)} units`;
                 return (
                   <button key={item.id} className="choice" type="button" onClick={() => navigate(`/trace/batch/${encodeURIComponent(item.id)}`)}>
                     <strong>{item.lotCode}</strong>

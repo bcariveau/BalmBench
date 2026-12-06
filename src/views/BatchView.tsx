@@ -4,7 +4,7 @@ import { applyBatch, buildBatchPlan, nextBatchLotCode } from "../domain/batch";
 import { formatAmount, formatTempParts, money, phaseLabel, round, todayISO, uid } from "../domain/format";
 import { evaluateGuardrails, guardrailCounts } from "../domain/guardrails";
 import { scaleFormula, type ScaleInput } from "../domain/scale";
-import { densityGPerMl, displayToGrams, formatMass, formatQuantity, gramsToDisplay, unitLabel } from "../domain/units";
+import { densityGPerMl, displayToGrams, formatMass, formatQuantity, gramsToDisplay, localizeText, unitLabel } from "../domain/units";
 import { useStore } from "../state/Store";
 import { Badge, Modal, NamePicker } from "../ui/bits";
 import { navigate, type BatchPrefill } from "../ui/router";
@@ -336,7 +336,7 @@ export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
               {findings.map((finding, index) => (
                 <li key={`${finding.ruleId}-${index}`} className={`finding ${finding.severity}`}>
                   <strong>{finding.severity}</strong>
-                  <span>{finding.message}</span>
+                  <span>{localizeText(finding.message, state.settings.temperatureUnit, system)}</span>
                 </li>
               ))}
             </ul>
@@ -400,6 +400,8 @@ export function BatchView({ prefill }: { prefill?: BatchPrefill }) {
           system={system}
           categories={Object.fromEntries(state.ingredients.map((item) => [item.id, item.category]))}
           onToggleUnits={() => patchSettings({ unitSystem: system === "metric" ? "imperial" : "metric" }, true)}
+          temperature={state.settings.temperatureUnit}
+          onToggleTemperature={() => patchSettings({ temperatureUnit: state.settings.temperatureUnit === "F" ? "C" : "F" }, true)}
           message={message}
           blocking={blocking}
           rd={rd}
@@ -493,6 +495,8 @@ function Workshop({
   system,
   categories,
   onToggleUnits,
+  temperature,
+  onToggleTemperature,
   message,
   blocking,
   rd,
@@ -507,6 +511,8 @@ function Workshop({
   system: "metric" | "imperial";
   categories: Record<string, string>;
   onToggleUnits: () => void;
+  temperature: "F" | "C";
+  onToggleTemperature: () => void;
   message: string;
   blocking: boolean;
   rd: boolean;
@@ -525,7 +531,7 @@ function Workshop({
   const openLine = orderedLines.find((line) => !checked[line.ingredientId]);
   const openStep = version.steps.findIndex((_, index) => !checked[`step-${index}`]);
   const stepNumber = openStep === -1 ? version.steps.length : openStep + 1;
-  const pour = formatTempParts(version.phaseTempsC.pour);
+  const pour = formatTempParts(version.phaseTempsC.pour, temperature);
   return (
     <div className="workshop" data-testid="workshop">
       <div className="workshop-head">
@@ -540,6 +546,9 @@ function Workshop({
       <div className="cluster">
         <button className="btn" type="button" onClick={onToggleUnits}>
           {system === "metric" ? "Show imperial" : "Show metric"}
+        </button>
+        <button className="btn" type="button" onClick={onToggleTemperature} data-testid="toggle-temperature">
+          {temperature === "F" ? "Show °C" : "Show °F"}
         </button>
         <button className="btn" type="button" onClick={wake.toggle} disabled={!wake.supported}>
           {wake.supported ? (wake.on ? "Awake" : "Stay awake") : "Wake lock unavailable"}
@@ -559,15 +568,15 @@ function Workshop({
       {PHASES.map((phase) => {
         const lines = plan.lines.filter((line) => line.phase === phase);
         if (!lines.length) return null;
-        const temps = formatTempParts(tempFor(phase));
+        const temps = formatTempParts(tempFor(phase), temperature);
         return (
           <section key={phase}>
             <div className="split">
               <h2>{phaseLabel(phase)}</h2>
               {temps ? (
                 <div className="temp-stack">
-                  <strong>{temps.celsius}</strong>
-                  <span className="muted">{temps.fahrenheit}</span>
+                  <strong>{temps.primary}</strong>
+                  <span className="muted">{temps.secondary}</span>
                 </div>
               ) : null}
             </div>
@@ -599,8 +608,8 @@ function Workshop({
         </div>
         {pour ? (
           <div className="temp-stack">
-            <strong>{pour.celsius}</strong>
-            <span className="muted">{pour.fahrenheit}</span>
+            <strong>{pour.primary}</strong>
+            <span className="muted">{pour.secondary}</span>
           </div>
         ) : null}
         {version.steps.map((step, index) => (
@@ -616,7 +625,7 @@ function Workshop({
                 {index + 1} of {version.steps.length}
               </span>
               <br />
-              {step}
+              {localizeText(step, temperature, system)}
             </span>
           </label>
         ))}

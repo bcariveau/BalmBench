@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { addLibraryRecipes, LIBRARY_ABOUT, libraryStatus } from "../domain/recipeLibrary";
 import { STEP_TITLES, stepKind } from "../domain/steps";
+import { localizeText } from "../domain/units";
 import { useStore } from "../state/Store";
 import type { RecipeSource } from "../types";
 import { navigate } from "./router";
@@ -23,6 +24,7 @@ export function StepIcon({ text }: { text: string }) {
 
 /** Numbered steps, each with a picture of what the hands are doing. */
 export function StepList({ steps }: { steps: string[] }) {
+  const { state } = useStore();
   if (!steps.length) return <p className="muted">No steps written yet.</p>;
   return (
     <ol className="step-list" data-testid="step-list">
@@ -33,7 +35,7 @@ export function StepList({ steps }: { steps: string[] }) {
             <span className="muted step-title">
               {index + 1}. {STEP_TITLES[stepKind(step)]}
             </span>
-            {step}
+            {localizeText(step, state.settings.temperatureUnit, state.settings.unitSystem)}
           </span>
         </li>
       ))}

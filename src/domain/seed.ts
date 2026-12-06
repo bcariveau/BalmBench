@@ -247,7 +247,8 @@ export function mapFormula(raw: RawFormula, createdAt: string): Formula {
 export function defaultSettings(now = stamp()): AppState["settings"] {
   return {
     theme: "light",
-    unitSystem: "metric",
+    unitSystem: "imperial",
+    temperatureUnit: "F",
     waterInciName: "Aqua",
     showCommonNames: false,
     githubToken: "",

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { localizeText } from "../domain/units";
 import { applyBundle, buildBundle, summarizeBundle, validateBundle } from "../domain/gist";
 import { formatWhen, todayISO } from "../domain/format";
 import { bundledSeed, createSeedState } from "../domain/seed";
@@ -30,13 +31,24 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 <option value="dark">Dark</option>
               </select>
             </Field>
-            <Field label="Units" hint="Metric is the default. Weights stay in grams either way.">
+            <Field label="Units" hint="Imperial is the default. Recipes are stored in grams either way, so switching is exact.">
               <select
                 value={state.settings.unitSystem}
-                onChange={(event) => patchSettings({ unitSystem: event.target.value === "imperial" ? "imperial" : "metric" }, true)}
+                data-testid="unit-system"
+                onChange={(event) => patchSettings({ unitSystem: event.target.value === "metric" ? "metric" : "imperial" }, true)}
               >
-                <option value="metric">Metric (g, kg, mL)</option>
                 <option value="imperial">Imperial (oz, lb, fl oz)</option>
+                <option value="metric">Metric (g, kg, mL)</option>
+              </select>
+            </Field>
+            <Field label="Temperature" hint="°F is the default. Recipes are stored in °C, so switching is exact.">
+              <select
+                value={state.settings.temperatureUnit}
+                data-testid="temperature-unit"
+                onChange={(event) => patchSettings({ temperatureUnit: event.target.value === "C" ? "C" : "F" }, true)}
+              >
+                <option value="F">Fahrenheit (°F)</option>
+                <option value="C">Celsius (°C)</option>
               </select>
             </Field>
             <Field label="Water on labels">
@@ -146,7 +158,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                   <strong>{rule.id}</strong>
                   <Badge tone={rule.severity === "error" ? "clay" : rule.severity === "warning" ? "amber" : "blue"}>{rule.severity}</Badge>
                 </div>
-                <p>{rule.message}</p>
+                <p>{localizeText(rule.message, state.settings.temperatureUnit, state.settings.unitSystem)}</p>
               </article>
             ))}
           </div>

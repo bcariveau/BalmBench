@@ -1,5 +1,5 @@
 import type { FormulaVersion, Ingredient } from "../types";
-import { formatTempRange } from "./format";
+import { formatTempRange, type TempUnit } from "./format";
 
 export interface FormulaDiff {
   ingredients: { ingredientId: string; name: string; from: number | null; to: number | null; phaseFrom: string | null; phaseTo: string | null }[];
@@ -16,11 +16,8 @@ function phText(version: FormulaVersion): string {
   return `${version.targetPhRange.min}–${version.targetPhRange.max}`;
 }
 
-function tempText(version: FormulaVersion, key: keyof FormulaVersion["phaseTempsC"]): string {
-  return formatTempRange(version.phaseTempsC[key]);
-}
-
-export function diffVersions(from: FormulaVersion, to: FormulaVersion, ingredients: Ingredient[]): FormulaDiff {
+export function diffVersions(from: FormulaVersion, to: FormulaVersion, ingredients: Ingredient[], unit: TempUnit = "F"): FormulaDiff {
+  const tempText = (version: FormulaVersion, key: keyof FormulaVersion["phaseTempsC"]) => formatTempRange(version.phaseTempsC[key], unit);
   const names = new Map(ingredients.map((item) => [item.id, item.name]));
   const fromMap = new Map(from.ingredients.map((line) => [line.ingredientId, line]));
   const toMap = new Map(to.ingredients.map((line) => [line.ingredientId, line]));

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { effectiveCostPerG } from "../domain/catalog";
 import { diffIsEmpty, diffVersions } from "../domain/diff";
-import { formatTempRange, money, phaseLabel, productLabel, uid } from "../domain/format";
+import { formatTempRange, money, phaseLabel, productLabel, tempIn, tempToC, uid } from "../domain/format";
 import { evaluateGuardrails, guardrailCounts } from "../domain/guardrails";
 import { scaleFormula } from "../domain/scale";
 import { blankVersion, createSeedState } from "../domain/seed";
-import { displayToGrams, formatBench, formatMass, gramsToDisplay, netWeightLabel } from "../domain/units";
+import { displayToGrams, formatBench, formatMass, gramsToDisplay, localizeText, netWeightLabel } from "../domain/units";
 import { cloneFormula, commitDraft, latestVersion, nextVersionLabel, restoreAsNewVersion, startDraft } from "../domain/versions";
 import { useStore } from "../state/Store";
 import { Badge, NamePicker, useNarrow } from "../ui/bits";
@@ -273,7 +273,7 @@ export function RecipesView({ formulaId }: { formulaId?: string }) {
                   {findings.map((finding, index) => (
                     <li key={`${finding.ruleId}-${index}`} className={`finding ${finding.severity}`}>
                       <strong>{finding.severity === "error" ? "Blocking" : finding.severity === "warning" ? "Warning" : "Note"}</strong>
-                      <span>{finding.message}</span>
+                      <span>{localizeText(finding.message, state.settings.temperatureUnit, state.settings.unitSystem)}</span>
                     </li>
                   ))}
                 </ul>
@@ -503,6 +503,7 @@ function RecipeRead({
   system: "metric" | "imperial";
   batch: PreferredBatch;
 }) {
+  const temperature = useStore().state.settings.temperatureUnit;
   const container = containers.find((item) => item.id === batch.containerId);
   const scaled = scaleFormula(version.ingredients, {
     mode: batch.mode,
@@ -524,7 +525,7 @@ function RecipeRead({
       <div className="cluster">
         {TEMP_KEYS.map(([key, label]) => (
           <Badge key={key}>
-            {label}: {formatTempRange(version.phaseTempsC[key])}
+            {label}: {formatTempRange(version.phaseTempsC[key], temperature)}
           </Badge>
         ))}
       </div>
@@ -550,7 +551,7 @@ function RecipeRead({
       {version.notes ? (
         <div className="recipe-notes">
           <h3>Notes</h3>
-          <p>{version.notes}</p>
+          <p>{localizeText(version.notes, temperature, system)}</p>
         </div>
       ) : null}
       <RecipeSources sources={sources} />
@@ -572,6 +573,7 @@ function Editor({
   system: "metric" | "imperial";
 }) {
   const batchUnit = system === "imperial" ? "oz" : "g";
+  const temperature = useStore().state.settings.temperatureUnit;
   const total = draft.ingredients.reduce((sum, line) => sum + line.pct, 0);
   return (
     <article className="card stack">
@@ -636,17 +638,23 @@ function Editor({
         {TEMP_KEYS.map(([key, label]) => (
           <div key={key} className="fields cols-2">
             <label className="field">
-              <span>{label} min °C</span>
+              <span>
+                {label} min °{temperature}
+              </span>
               <input
-                value={draft.phaseTempsC[key]?.min ?? ""}
-                onChange={(event) => patchDraft({ phaseTempsC: tempPatch(draft, key, "min", event.target.value) })}
+                inputMode="decimal"
+                value={draft.phaseTempsC[key]?.min != null ? tempIn(draft.phaseTempsC[key]?.min ?? 0, temperature) : ""}
+                onChange={(event) => patchDraft({ phaseTempsC: tempPatch(draft, key, "min", event.target.value, temperature) })}
               />
             </label>
             <label className="field">
-              <span>{label} max °C</span>
+              <span>
+                {label} max °{temperature}
+              </span>
               <input
-                value={draft.phaseTempsC[key]?.max ?? ""}
-                onChange={(event) => patchDraft({ phaseTempsC: tempPatch(draft, key, "max", event.target.value) })}
+                inputMode="decimal"
+                value={draft.phaseTempsC[key]?.max != null ? tempIn(draft.phaseTempsC[key]?.max ?? 0, temperature) : ""}
+                onChange={(event) => patchDraft({ phaseTempsC: tempPatch(draft, key, "max", event.target.value, temperature) })}
               />
             </label>
           </div>
@@ -798,7 +806,7 @@ function DiffPanel({
   const from = formulaVersions.find((version) => version.id === fromId);
   const to = formulaVersions.find((version) => version.id === toId);
   if (!from || !to) return <p className="muted">Choose two versions.</p>;
-  const diff = diffVersions(from, to, ingredients);
+  const diff = diffVersions(from, to, ingredients, useStore().state.settings.temperatureUnit);
   if (diffIsEmpty(diff)) return <p className="muted">No differences.</p>;
   return (
     <div className="stack">
@@ -925,7 +933,7 @@ function BatchSizer({
         {batch.mode === "count"
           ? `${batch.containerCount} × ${container?.sizeLabel ?? "container"}${batch.overagePct ? ` plus ${batch.overagePct}% overage` : ""}`
           : `${formatMass(scaled.batchG, system)} total${container ? ` · about ${scaled.units} × ${container.sizeLabel} ${containerNoun(container.type)}` : ""}`}
-        . Each unit labels as {netWeightLabel(container?.approxFillG ?? 0)}.
+        . Each unit labels as {netWeightLabel(container?.approxFillG ?? 0, system)}.
       </p>
       <div className="list">
         {scaled.lines.map((line) => {
@@ -963,10 +971,11 @@ function phRange(current: PhWindow | null, side: "min" | "max", value: string): 
   return { min: next.min, max: next.max };
 }
 
-function tempPatch(draft: FormulaVersion, key: (typeof TEMP_KEYS)[number][0], side: "min" | "max", value: string) {
+/** Temperatures are typed in the owner's unit and stored in °C. */
+function tempPatch(draft: FormulaVersion, key: (typeof TEMP_KEYS)[number][0], side: "min" | "max", value: string, unit: "F" | "C") {
   const current = { ...(draft.phaseTempsC[key] ?? {}) };
-  if (value === "") delete current[side];
-  else current[side] = Number(value);
+  if (value === "" || !Number.isFinite(Number(value))) delete current[side];
+  else current[side] = tempToC(Number(value), unit);
   const next = { ...draft.phaseTempsC };
   if (current.min == null && current.max == null) delete next[key];
   else next[key] = current;
